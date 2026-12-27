@@ -231,6 +231,11 @@ export const sounds = {
     swell(saw, start, 2, 0.13, 0.2).connect(out);
     for (const one of [saw, wobble]) { one.start(start); one.stop(start + 2.1); }
   },
+  /** The little speaker that's sewn into every sweater like this. */
+  jingle() {
+    [[0, 0], [0, 1], [0, 2], [0, 4], [0, 5], [0, 6], [0, 8], [3, 9], [-4, 10], [-2, 11.5], [0, 12]].forEach(([step, beat]) => tone(note(step + 31) * (0.99 + Math.random() * 0.02), beat === 12 ? 0.4 : 0.1, { type: 'square', loud: 0.05, at: 0.16 + beat * 0.105 }));
+    tone(233, 0.16, { type: 'sawtooth', loud: 0.16, slide: 196, dark: 2400 });
+  },
   click() { tone(900, 0.05, { type: 'square', loud: 0.05, slide: 500 }); },
   violin,
   hush() { if (strings) strings.gain.setTargetAtTime(0, audio.currentTime, 0.35); },

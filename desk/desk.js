@@ -31,6 +31,7 @@ const press = (button, does, trouble) => {
 let put; // what became of the lost paragraphs: { name } or { error }
 
 const player = createPlayer({
+  uncover: () => { $('.poster').hidden = true; },
   bug: ({ made }) => `Your folder, ${day.format(new Date(made))}. Only you can see this page.`,
   async onAsk({ lost, show }) {
     const picks = await ask($('.show'), { lost, show });

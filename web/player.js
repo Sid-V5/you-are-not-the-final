@@ -4,9 +4,10 @@ import * as sound from './sound.js';
 import { createStage } from './stage.js';
 
 const $ = (selector) => document.querySelector(selector);
+const ZOOM = 640; // into the television
 
-/** onAsk and onEnd are the stage's. `bug` gives the small print for a show: what it is and when it was made. */
-export function createPlayer({ onAsk, onEnd, bug }) {
+/** onAsk and onEnd are the stage's. `bug` gives the small print for a show: what it is and when it was made. `uncover` takes away what's in front of the stage. */
+export function createPlayer({ onAsk, onEnd, bug, uncover }) {
   const stage = createStage($('.stage'), {
     onAsk,
     onEnd(show) {
@@ -29,20 +30,21 @@ export function createPlayer({ onAsk, onEnd, bug }) {
   };
 
   return {
-    /** Everybody in their seats, behind the poster. */
-    pose(show) {
-      stage.pose(show);
+    /** As it looks before the show. `screen` is the part of the stage that can be seen, if that isn't all of it. */
+    pose(show, screen) {
+      stage.pose(show, screen);
       put(show);
     },
-    play(show) {
+    frame: stage.frame,
+    async play(show) {
       sound.wake();
       put(show);
-      $('.poster').hidden = true;
       $('.after').hidden = true;
       $('.ask')?.remove();
       $('.controls').hidden = false;
       $('.show').scrollIntoView({ block: 'start' });
       $('#skip').focus({ preventScroll: true });
+      await Promise.all([uncover(ZOOM), stage.open(ZOOM)]);
       stage.play(show);
     },
   };

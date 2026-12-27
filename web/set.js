@@ -47,7 +47,7 @@ function tinsel(x1, x2, y, drop, colour, light) {
 }
 
 /** Fairy lights along a wire. The stage makes them blink. */
-const lights = (x1, x2, y, drop, count) => path(`M${x1} ${y}Q${(x1 + x2) / 2} ${y + drop * 2} ${x2} ${y}`, 'fill="none" stroke="#1d5c3a" stroke-width="5"')
+export const lights = (x1, x2, y, drop, count) => path(`M${x1} ${y}Q${(x1 + x2) / 2} ${y + drop * 2} ${x2} ${y}`, 'fill="none" stroke="#1d5c3a" stroke-width="5"')
   + many(count, (i) => {
     const t = (i + 0.5) / count;
     return put((x1 + (x2 - x1) * t).toFixed(0), (y + drop * 4 * t * (1 - t) + 9).toFixed(0), `<path class="bulb b${i % 3}" d="M0-9q10 8 0 24q-10-16 0-24z" fill="${COLOURS[i % 5]}" stroke="${ink}" stroke-width="2.5"/>`, { turn: (i % 2 ? 8 : -8) });

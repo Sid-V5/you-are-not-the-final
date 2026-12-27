@@ -96,15 +96,17 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   let slow; // the slow push in
   let pane = null; // the part of the stage that can be seen, while it's on the television: { x, y, width, height }
 
+  /** Points the camera, and gives where the middle of the shot is on the screen, and how big. */
   function aim() {
     const { clientWidth: across, clientHeight: down } = root;
-    if (!across || !down) return;
+    if (!across || !down) return null;
     const [x, y, w, h] = (down > across && box.tall) || box;
     // Everything has to be in the picture, and the bottom of the picture is for the words.
     const frame = pane ?? { x: 0, y: 0, width: across, height: down * (down > across ? 0.7 : 0.74) };
     const scale = Math.min(frame.width / w, frame.height / h) * 0.97;
-    const view = [x + w / 2 - (frame.x + frame.width / 2) / scale, y + h / 2 - (frame.y + frame.height / 2) / scale, across / scale, down / scale];
-    studio.setAttribute('viewBox', view.map((n) => n.toFixed(1)).join(' '));
+    const middle = [frame.x + frame.width / 2, frame.y + frame.height / 2];
+    studio.setAttribute('viewBox', [x + w / 2 - middle[0] / scale, y + h / 2 - middle[1] / scale, across / scale, down / scale].map((n) => n.toFixed(1)).join(' '));
+    return { middle, scale };
   }
 
   /** Cuts to a new shot, and starts leaning in. */
@@ -437,8 +439,14 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       listener = id;
       strip();
       $('.line').hidden = true;
+      if (already) {
+        look('wide', 1.1);
+        crowd('applause');
+        await wait(500);
+        watch(id);
+        return wait(300);
+      }
       watch(id);
-      if (already) return wait(350);
       if (gone) {
         // Somebody saved over this one, so it comes through the wall.
         sound.sounds.spook();
@@ -657,7 +665,25 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       run = { fast: true, over: false, hurry: Promise.resolve() };
       dress();
       for (const { id, seat, mood, already } of episode.cues) if (already) bring(id, seat, mood);
-      look('wide', 1);
+      look(pane && pane.width < pane.height * 1.5 ? 'guests' : 'wide', 1);
+    },
+
+    /** The part of the stage that can be seen has moved. */
+    frame(on) {
+      if (pane) pane = on;
+      aim();
+    },
+
+    /** The television fills the window. */
+    async open(ms) {
+      const small = pane && aim();
+      pane = null;
+      const { middle: [x, y], scale } = aim();
+      if (!small || calm.matches) return;
+      const as = `translate(${small.middle[0] - x}px, ${small.middle[1] - y}px) scale(${small.scale / scale})`;
+      Object.assign(studio.style, { transformOrigin: `${x}px ${y}px`, overflow: 'visible' }); // there's more studio than fits
+      await studio.animate([{ transform: as }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.6,0,.9,.6)' }).finished;
+      Object.assign(studio.style, { transformOrigin: '', overflow: '' });
     },
 
     /** `from` starts part of the way in: the cues before it go by at once. */

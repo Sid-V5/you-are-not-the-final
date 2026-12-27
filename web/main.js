@@ -1,7 +1,9 @@
 // The public page: the made-up folder's show, and yours if you drop one on it.
 import { ask } from './ask.js';
+import { createFront } from './front.js';
 import { filesFrom, readFiles, showsFrom, shuffled } from './own.js';
 import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
+import * as sound from './sound.js';
 import { rescue } from './engine/rescue.js';
 import { readWord } from './engine/word.js';
 
@@ -13,6 +15,7 @@ const RESCUED = 'THE ACTUAL FINAL.docx';
 let picks = []; // the lost paragraphs that are going back in
 
 const player = createPlayer({
+  uncover: (ms) => front.leave(ms),
   async onAsk({ lost, show }) {
     const answer = await ask($('.show'), { lost, show });
     picks = lost.filter(({ key }) => answer.in.includes(key));
@@ -124,8 +127,17 @@ for (const kind of ['dragenter', 'dragover', 'dragleave', 'drop']) {
 // ---------------------------------------------------------------- opening up
 
 const demo = { base: RECORDED, ...await (await fetch(`${RECORDED}episode.json`)).json() };
-player.pose(demo);
-$('#start').onclick = () => play(demo);
+let screen;
+const front = createFront($('.front'), (seen) => {
+  screen = seen;
+  player.frame(screen);
+});
+player.pose(demo, screen);
+$('#start').onclick = () => {
+  sound.wake();
+  sound.sounds.jingle();
+  play(demo);
+};
 $('#start').disabled = false;
 
 const status = await fetch('api/status').catch(() => null);

@@ -103,3 +103,9 @@ test('the thinker says why, and keeps the key and the words out of it', async ()
     return true;
   });
 });
+
+test('sentences are only ever joined to the one next to them', () => {
+  const said = (text) => engine.sentencesOf([text]).map((one) => one.text);
+  assert.deepEqual(said('Balance due. £4,000. Please pay now.'), ['Balance due.', 'Please pay now.']);
+  assert.deepEqual(said('Balance due. Please pay now.'), ['Balance due. Please pay now.']);
+});

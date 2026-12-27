@@ -3,6 +3,8 @@
 import { unzip } from './zip.js';
 import { attribute, every, inside, kid, readXml } from './xml.js';
 
+const MOST = 20 * 1024 * 1024; // of text and markup in one part. War and Peace needs about 6
+const MOST_PARAGRAPHS = 50_000;
 const reason = (text) => new Error(text);
 const REASONS = ['It has a password.', "It's an old .doc file.", "It isn't a Word file.", "It's damaged.", "It's far too big."];
 
@@ -53,6 +55,7 @@ function mainPart(parts) {
 }
 
 function decode(bytes = new Uint8Array()) {
+  if (bytes.length > MOST) throw reason("It's far too big.");
   const wide = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
   return new TextDecoder(wide, { ignoreBOM: true }).decode(bytes);
 }
@@ -107,6 +110,7 @@ export function paragraphsOf(source, body, styles) {
         waiting = null;
         Object.assign(mine, { node: one, pPr, ...kindOf(pPr, styles) });
         const place = found.push(mine) - 1;
+        if (place >= MOST_PARAGRAPHS) throw reason("It's far too big.");
         walk(one, mine);
         if (kid(kid(pPr, 'w:rPr'), 'w:del')) waiting = found.splice(place, 1)[0];
       } else {

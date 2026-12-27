@@ -84,3 +84,26 @@ test('a zip bomb is refused, even one that lies about its size', async () => {
     await assert.rejects(readWord(new Uint8Array(Buffer.concat([header, name, packed, entry, name, end]))), { message: "It's far too big." });
   }
 });
+
+test('no file can keep it busy for long, however it was made', async () => {
+  const many = 100_000;
+  const inText = (text) => document(`<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`);
+  const cases = {
+    'quotes that never end': `<w:document ${'<a "'.repeat(many)}`,
+    'tags that never end': '<'.repeat(many * 2),
+    'comments that never end': `<w:document>${'<!--'.repeat(many)}`,
+    'comments that only look like comments': inText(`<![CDATA[${'<!--'.repeat(many)}]]>`),
+    'one very long name': `<w:document><${'a'.repeat(many * 3)}`,
+    'names for everything': document(`<w:p ${Array.from({ length: many / 2 }, (_, i) => `xmlns:a${i}="b"`).join(' ')}>${'<w:r xmlns:c="d"/>'.repeat(many / 2)}</w:p>`),
+    'very deep': document('<w:p>'.repeat(many) + '</w:p>'.repeat(many)),
+    'far too many paragraphs': document(p('a').repeat(many)),
+    'far too much of everything': inText('a '.repeat(12 * 1024 * 1024)),
+  };
+  for (const [name, xml] of Object.entries(cases)) {
+    const file = await docx('', { 'word/document.xml': xml });
+    const began = performance.now();
+    await readWord(file).catch((error) => assert.match(error.message, /^It's (damaged|far too big)\.$/, name));
+    const took = performance.now() - began;
+    assert.ok(took < 3000, `${name}: ${Math.round(took)} ms`);
+  }
+});

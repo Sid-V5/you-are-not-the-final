@@ -18,7 +18,10 @@ export function sentencesOf(texts) {
     let open = null; // a short sentence waiting for the next one
     for (const part of split(text)) {
       const sentence = part.replace(/\s+/g, ' ').trim();
-      if (!/\p{L}/u.test(sentence)) continue;
+      if (!/\p{L}/u.test(sentence)) {
+        if (sentence) open = null; // something was said in between, such as a price
+        continue;
+      }
       if (open && words(sentence) <= 8) {
         open.text += ` ${sentence}`;
         open = null;

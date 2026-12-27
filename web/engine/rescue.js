@@ -11,9 +11,10 @@ export async function rescue(finalBytes, picks) {
   const { parts, main, source, body, styles } = await openWord(finalBytes, true);
   const paragraphs = paragraphsOf(source, body, styles);
   const original = new TextEncoder().encode(source);
-  const prefix = Object.keys(body.prefixes).find((one) => one && body.prefixes[one] === 'w');
+  let prefix; // the file's own name for Word's elements, nearly always w
+  for (const one in body.prefixes) if (one && body.prefixes[one] === 'w') prefix ??= one;
   if (!prefix || !same(original, parts.get(main))) throw new Error("It's saved in an unusual way, so nothing can be added to it.");
-  const w = `${prefix}:`; // the file's own name for Word's elements, nearly always this one
+  const w = `${prefix}:`;
   const stamp = stamper(parts, w);
   const splices = []; // { at, until, text }: put text in place of what is between
 

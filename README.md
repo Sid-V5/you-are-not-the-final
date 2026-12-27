@@ -123,9 +123,15 @@ You need a Fly.io account, a Box folder with too many Word files in it, and keys
    sprite-env service register desk --port 8081 --protocol http -- sudo /opt/show/bin/start desk.mjs
    ```
 
-5. **Open your desk** and choose a folder.
+5. **Let everybody see the public page.** A Sprite's addresses are private until you say otherwise. This opens only the main one: your desk stays yours.
 
-6. **Have it look by itself**, from your own computer:
+   ```bash
+   fly sprites config update -o ORG not-the-final --url-auth public
+   ```
+
+6. **Open your desk** and choose a folder.
+
+7. **Have it look by itself**, from your own computer:
 
    ```bash
    fly sprites automations create -o ORG not-the-final look --cron '*/15 * * * *' \

@@ -40,7 +40,7 @@ const raw = (url, path, method = 'GET', headers = {}) => new Promise((done, fail
   }).on('error', fail).end();
 });
 
-const PRIVATE = ['flowerpot', 'Fete.docx', 'Nadia', 'settings.json', 'episodes', 'THE ACTUAL'];
+const PRIVATE = ['flowerpot', 'Fete', 'Nadia', 'settings.json', 'episodes', 'THE ACTUAL'];
 
 test('the public page serves its files and one small status, and nothing private', async (t) => {
   const h = await home(t, await notice());
@@ -50,9 +50,7 @@ test('the public page serves its files and one small status, and nothing private
   const url = await listen(t, createPublicServer({ files: await web(h), paths: h.paths }));
 
   const status = await (await fetch(`${url}/api/status`)).json();
-  assert.deepEqual(Object.keys(status), ['folder', 'copies', 'looked', 'next', 'diary']);
-  assert.equal(status.folder, 'Fete');
-  assert.equal(status.copies, 3);
+  assert.deepEqual(Object.keys(status), ['looked', 'next', 'diary']);
   assert.ok(Date.parse(status.next) > Date.now() && new Date(status.next).getUTCMinutes() % 15 === 0);
   assert.ok(status.diary.length >= 4);
   for (const word of PRIVATE) assert.ok(!JSON.stringify(status).includes(word), word);
@@ -75,7 +73,7 @@ test('a public page with no folder yet says so quietly', async (t) => {
   await writeFile(h.paths.settings, 'not json');
   const url = await listen(t, createPublicServer({ files: new Map(), paths: h.paths }));
   const status = await (await fetch(`${url}/api/status`)).json();
-  assert.deepEqual([status.folder, status.copies, status.looked, status.diary], [null, 0, null, []]);
+  assert.deepEqual([status.looked, status.diary], [null, []]);
 });
 
 async function desk(t, h, more = {}) {

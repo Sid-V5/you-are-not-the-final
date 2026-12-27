@@ -38,7 +38,7 @@ Runs unchanged in Node and in a browser: no `node:` imports, no `document`, no p
 `unzip(bytes) → Promise<Map<name, Uint8Array>>` and `zip(map) → Promise<Uint8Array>`, with `DecompressionStream` and `CompressionStream`. Refuses archives that unpack to more than 200 MB, whatever size they claim to be. `unzip(bytes, wanted)` can skip parts nobody will read, such as pictures.
 
 ### `xml.js` and `compare.js`
-Helpers. `xml.js` is a small XML reader that keeps the place of every element in the source. `compare.js` compares wordings: how much two have in common, whether one is inside another, and what changed between two texts.
+Helpers. `xml.js` is a small XML reader that keeps the place of every element in the source. It goes through the source once, so a file made to be slow can't stop it. `compare.js` compares wordings: how much two have in common, whether one is inside another, and what changed between two texts.
 
 ### `word.js`
 `readWord(bytes) → Promise<Word>`, or throws an `Error` whose message is a plain reason: "It has a password.", "It's an old .doc file.", "It isn't a Word file.", "It's damaged.", "It's far too big."
@@ -49,6 +49,8 @@ Helpers. `xml.js` is a small XML reader that keeps the place of every element in
   by: "Nadia"|null, saves: 14|null, minutes: 95|null,
   marks: ["00A1B2C3", ...], root: "00..."|null } // Word's hidden session numbers
 ```
+
+A file is far too big if one part of it has more than 20 MB of text and markup, or if it has more than 50,000 paragraphs.
 
 Text already deleted with tracked changes is left out, and inserted text counts. Table cells count as paragraphs. Text boxes count once. Field codes, headers, footers, footnotes and the table of contents don't count. The date python-docx puts on every file it makes counts as no date.
 
@@ -202,7 +204,7 @@ A `say`, `caption` or `roll` may have `knit: { id?, columns? }`: the camera look
 
 The pages allow no inline scripts or styles, and load nothing from anywhere else.
 
-**Public**, `server.mjs`, service `http`, port 8080. Serves `web/` and `GET /api/status` → `{ folder, copies: n, looked: ISO, next: ISO, diary: [last 20] }`. `web/recorded/` holds the demo episode as plain files, so the page also works with no server. Nothing a visitor drops on the page is sent anywhere.
+**Public**, `server.mjs`, service `http`, port 8080. Serves `web/` and `GET /api/status` → `{ looked: ISO, next: ISO, diary: [last 20] }`, with no names of files or folders in it. `web/recorded/` holds the demo episode as plain files, so the page also works with no server. Nothing a visitor drops on the page is sent anywhere.
 
 **Private**, `desk.mjs`, service `desk`, port 8081. Fly.io keeps this address private to you. The same stage, showing your own folder.
 

@@ -5,7 +5,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { paths as diskPaths, readDiary, readRecord, readSettings } from './lib/store.mjs';
+import { paths as diskPaths, readDiary, readRecord } from './lib/store.mjs';
 import { WORD_TYPE } from './lib/box.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -141,13 +141,10 @@ const inPublic = ({ at, did, number, files, count, note, why, missing }) => ({
   at, did, number, files, count, note, why, missing,
 });
 
-/** What anyone may know about the folder: no file names and nothing from inside a file. */
+/** What anyone may know: when it last looked, and what it did. No names of files or folders. */
 export async function status(paths, now = Date.now()) {
-  const { name } = await readSettings(paths);
-  const { looked, files } = await readRecord(paths);
+  const { looked } = await readRecord(paths);
   return {
-    folder: name || null,
-    copies: Object.values(files).filter((file) => /\.docx$/i.test(file.name)).length,
     looked,
     next: new Date((Math.floor(now / EVERY) + 1) * EVERY).toISOString(),
     diary: (await readDiary(paths, 20)).map(inPublic),

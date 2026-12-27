@@ -77,6 +77,7 @@ button, input { font: inherit; }
 @keyframes roll { from { transform: translateY(46vh); } to { transform: translateY(-46vh); } }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .eye, .fan, .tear, .baby.talking, .credits ol, .titles .bulb, .lit { animation: none !important; }
   .bulb { opacity: 1; }
 }

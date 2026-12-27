@@ -1,6 +1,6 @@
 // Your private desk. The same show as the public page, about your own folder, and here the buttons do something.
 import { ask } from './ask.js';
-import { createPlayer, finish, writeDiary } from './player.js';
+import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
 
 const $ = (selector) => document.querySelector(selector);
 const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -63,10 +63,7 @@ const fetchShow = async (number) => ({ base: `api/episodes/${number}/`, ...await
 /** The part of the desk under the show that is about this one show. */
 function about(show) {
   $('.evidence').hidden = false;
-  $('.wrong p').textContent = '';
-  $('#really').replaceChildren(...show.family.copies.filter(({ id, twinOf }) => id !== show.family.final && !twinOf).map(({ id, name }) => element('option', name, { value: id })));
-  $('.wrong').hidden = !$('#really').options.length;
-  press($('.wrong button'), async () => watch((await call(`episodes/${show.number}/overrule`, { id: $('#really').value })).number), $('.wrong p'));
+  orIsIt(show, async (id) => watch((await call(`episodes/${show.number}/overrule`, { id })).number));
 }
 
 // ---------------------------------------------------------------- the rest of the desk

@@ -225,13 +225,15 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone }) {
 
   // ---- the final
   if (!family.sure) {
-    host("I'll be honest. It was close.");
-    if (family.rival) cue('caption', { big: 'Too close to call', small: `${bare(of(family.rival).name)} did nearly as much work. If I've got it wrong, tell me.` });
+    host("I'll be honest. I'm not certain.");
+    cue('caption', family.rival
+      ? { big: 'Too close to call', small: `It could be ${bare(of(family.rival).name)}. If I've got it wrong, tell me.` }
+      : { big: 'My best guess', small: "These files don't all say when they were saved. If I've got it wrong, tell me." });
   }
   host('The final is in the room tonight.');
   cue('find', { id: final.id });
   cue('verdict', { id: final.id, final: true });
-  cue('caption', { big: final.name, small: `The final. ${share(final)}` });
+  cue('caption', { big: final.name, small: `${family.sure ? 'The final' : 'Probably the final'}. ${share(final)}` });
   host(asks.found.asks);
   answer('found', 'shy');
 
@@ -261,7 +263,7 @@ function credits({ family, final, zone }) {
   const kept = family.cut.length;
   const by = [...new Set(family.lost.map((one) => one.by).filter(Boolean))];
   return [
-    `The final: ${final.name}${final.by ? `, by ${final.by}` : ''}${final.saved ? `, saved at ${clock(final.saved, zone)}` : ''}`,
+    `${family.sure ? 'The final' : 'Probably the final'}: ${final.name}${final.by ? `, by ${final.by}` : ''}${final.saved ? `, saved at ${clock(final.saved, zone)}` : ''}`,
     family.lost.length && `Lost and found: ${some(family.lost.length, 'paragraph')}${by.length ? `, by ${by.join(' and ')}` : ''}`,
     kept && `Cut on purpose, and staying cut: ${some(kept, 'paragraph')}`,
     'Everything the guests said is written in them',

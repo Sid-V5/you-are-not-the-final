@@ -68,6 +68,22 @@ export function finish({ heading, what, buttons, aside }) {
   box.querySelector('.button').focus({ preventScroll: true });
 }
 
+/** "Did I get it wrong?" lists the other copies. `overrule` puts on a new show with the one you pick as the final. */
+export function orIsIt({ family }, overrule) {
+  const form = $('.wrong');
+  const [list, button, trouble] = ['select', 'button', '[role=status]'].map((one) => form.querySelector(one));
+  const others = family.copies.filter(({ id, twinOf }) => id !== family.final && !twinOf);
+  list.replaceChildren(...others.map(({ id, name }) => Object.assign(document.createElement('option'), { value: id, textContent: name })));
+  form.hidden = !others.length;
+  trouble.textContent = '';
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    await Promise.resolve(list.value).then(overrule).catch((error) => { trouble.textContent = error.message; });
+    button.disabled = false;
+  };
+}
+
 const DID = {
   looked: ({ files, note }) => `Looked at ${files} file${files === 1 ? '' : 's'}. ${note ?? 'Nobody had touched anything.'}`,
   made: ({ number }) => `Made show ${number}.`,

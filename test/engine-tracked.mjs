@@ -12,11 +12,11 @@ export const changeIds = (source) => CHANGES.flatMap((name) => [...every(readXml
 /** The new file with each of our changes accepted or refused. Somebody else's are left as they are. */
 export async function settle(bytes, before, accept) {
   const source = await documentOf(bytes);
-  const theirs = new Set(changeIds(await documentOf(before)));
-  const isOurs = (node) => CHANGES.includes(node.name) && !theirs.has(attribute(node, 'id'));
-  const reopened = (node) => node.name === 'w:ins' && [...theirs].length > 0 && isOurs(node) && sameChange(node);
-  const originals = new Set([...every(readXml(await documentOf(before)), 'w:ins')].map((one) => `${attribute(one, 'author')} ${attribute(one, 'date')}`));
-  const sameChange = (node) => originals.has(`${attribute(node, 'author')} ${attribute(node, 'date')}`); // theirs, split in two by us
+  const old = readXml(await documentOf(before));
+  const theirs = new Set(CHANGES.flatMap((name) => [...every(old, name)]).map((one) => attribute(one, 'id')));
+  const stamp = (node) => `${attribute(node, 'author')} ${attribute(node, 'date')}`;
+  const stamps = new Set([...every(old, 'w:ins')].map(stamp)); // we may have split one of theirs in two, and given half a new number
+  const isOurs = (node) => CHANGES.includes(node.name) && !theirs.has(attribute(node, 'id')) && !stamps.has(stamp(node));
 
   const render = (node) => {
     let text = '', at = node.open;
@@ -30,9 +30,9 @@ export async function settle(bytes, before, accept) {
     const whole = () => source.slice(one.start, one.open) + render(one) + source.slice(one.close, one.end);
     if (one.name === 'w:p') {
       const mark = kid(kid(kid(one, 'w:pPr'), 'w:rPr'), 'w:ins');
-      if (!accept && mark && isOurs(mark) && !sameChange(mark)) return '';
+      if (!accept && mark && isOurs(mark)) return '';
     }
-    if (!isOurs(one) || reopened(one)) return whole();
+    if (!isOurs(one)) return whole();
     if ((one.name === 'w:ins') === accept) return render(one);
     return '';
   };

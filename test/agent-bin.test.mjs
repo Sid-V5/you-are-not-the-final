@@ -40,8 +40,10 @@ test('the rehearsal runs the whole thing and saves what the public page shows', 
   const show = JSON.parse(await readFile(join(out, 'episode.json'), 'utf8'));
   assert.equal(show.kind, 'rehearsal');
   assert.equal(show.strangers[0].name, 'final_invoice_marquee.docx');
-  assert.equal((await readdir(join(out, 'voices'))).length, Object.keys(show.voices).length);
-  assert.equal(Object.keys(show.voices).length, show.cues.filter(({ cue }) => cue === 'say').length);
+  // With no real voices, the browser reads it out.
+  assert.equal(show.speakHere, true);
+  assert.deepEqual(show.voices, {});
+  assert.ok(!(await readdir(out)).includes('voices'));
 
   const rescued = await textsIn(await readFile(join(out, 'THE-ACTUAL-FINAL.docx')));
   for (const { text } of show.family.lost) assert.ok(rescued.includes(text), text);

@@ -1,7 +1,7 @@
 // The public page: the made-up folder's show, and yours if you drop one on it.
 import { ask } from './ask.js';
 import { filesFrom, readFiles, showsFrom, shuffled } from './own.js';
-import { createPlayer, finish, writeDiary } from './player.js';
+import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
 import { rescue } from './engine/rescue.js';
 import { readWord } from './engine/word.js';
 
@@ -29,8 +29,17 @@ const player = createPlayer({
 
 function play(show) {
   picks = [];
+  $('.wrong').hidden = true;
+  if (show.kind === 'yours') orIsIt(show, (id) => play(yours(show.copies, show.family, id)));
   player.play(show);
 }
+
+/** The show about one family of a visitor's files: the biggest, or the one that was on just now. */
+const yours = (copies, last, final) => {
+  const shows = showsFrom(copies, final);
+  const show = shows.find(({ family }) => family.copies.some(({ id }) => id === last?.final)) ?? shows[0];
+  return show && { ...show, copies };
+};
 
 // ---------------------------------------------------------------- afterwards
 
@@ -44,7 +53,7 @@ async function copiesOf({ copies, family, strangers, originals }) {
 }
 
 function afterwards(show) {
-  const { family, kind } = show;
+  const { family, kind, before } = show;
   const chosen = picks;
   const final = family.copies.find(({ id }) => id === family.final).name;
 
@@ -57,24 +66,24 @@ function afterwards(show) {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   }
   async function swap() {
-    const copies = shuffled(await copiesOf(show));
-    play({ ...showsFrom(copies)[0], kind: 'swapped', copies });
+    play({ ...yours(shuffled(await copiesOf(show)), family), kind: 'swapped', before: family.final });
   }
 
   finish({
     heading: chosen.length ? RESCUED : 'The final has left the building',
     what: chosen.length
       ? `${final}, with ${chosen.length > 1 ? `${chosen.length} paragraphs put back as tracked changes` : 'one paragraph put back as a tracked change'}. Nothing else in it was touched.`
-      : `It’s ${final}. Nothing was put back into it.`,
+      : `It’s ${family.sure ? '' : 'probably '}${final}. Nothing was put back into it.`,
     buttons: [
       chosen.length && ['Download it', download],
       ['Watch it again', () => play(show)],
       ['Swap all the names round', swap],
-      ['Put your own folder on', '#yours'],
+      kind === 'yours' ? ['Did I get it wrong?', '#wrong'] : ['Put your own folder on', '#yours'],
     ],
     aside: {
-      yours: 'Made in your browser, from your own file.',
-      swapped: 'It’s the same document as last time. Names don’t count.',
+      yours: family.sure ? 'All of this happened in your browser.' : 'I wasn’t certain it’s this one. If I got it wrong, tell me which it is and I’ll do the show again.',
+      swapped: before === family.final ? 'It’s the same document as last time. Names don’t count.'
+        : 'It’s not the same document as last time. These files don’t all say when they were saved, so I was guessing.',
     }[kind] ?? 'With a real folder this lands back in your Box, next to the others. Names don’t count, so swap them round and see who wins.',
   });
 }
@@ -90,13 +99,13 @@ async function take(files) {
   said('Reading them…');
   const { copies, refused } = await readFiles(files);
   const left = refused.map(({ name, why }) => `${name}: ${why}`).join(' ');
-  const shows = copies.length > 1 ? showsFrom(copies) : [];
-  if (!shows.length) {
+  const show = copies.length > 1 && yours(copies);
+  if (!show) {
     said([copies.length > 1 ? 'No two of these are versions of the same thing, so there’s nobody to argue.' : 'That needs at least two Word files.', left].filter(Boolean).join(' '));
     return;
   }
   said(left && `Left out. ${left}`);
-  play({ ...shows[0], copies });
+  play(show);
 }
 
 $('#files').onchange = ({ target }) => {

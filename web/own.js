@@ -41,9 +41,9 @@ export async function readFiles(files) {
   return { copies, refused };
 }
 
-/** One show for each family among the copies, biggest first. */
-export function showsFrom(copies) {
-  const { families, strangers: odd } = familiesOf(copies);
+/** One show for each family among the copies, biggest first. `final` is the copy you say it is, if you've overruled us. */
+export function showsFrom(copies, final) {
+  const { families, strangers: odd } = familiesOf(copies, { final });
   const texts = Object.fromEntries(copies.map(({ id, paragraphs }) => [id, paragraphs.map(({ text }) => text)]));
   const strangers = odd.map((id) => copies.find((copy) => copy.id === id)).filter(({ id }) => texts[id].length).map(({ id, name, by }) => ({ id, name, by }));
   return families.map((family) => {

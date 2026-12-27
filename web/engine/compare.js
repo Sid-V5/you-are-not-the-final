@@ -202,8 +202,9 @@ export function diffWords(before, after) {
   const small = old.length * fresh.length < 1e6; // for an enormous rewrite, one big change will do
 
   // left[i][j]: how many words the rests of the two texts still have in common
-  const left = Array.from({ length: old.length + 1 }, () => new Uint16Array(fresh.length + 1));
+  const left = [];
   if (small) {
+    left.push(...Array.from({ length: old.length + 1 }, () => new Uint16Array(fresh.length + 1)));
     for (let i = old.length - 1; i >= 0; i--) {
       for (let j = fresh.length - 1; j >= 0; j--) left[i][j] = old[i] === fresh[j] ? left[i + 1][j + 1] + 1 : Math.max(left[i + 1][j], left[i][j + 1]);
     }
@@ -217,7 +218,7 @@ export function diffWords(before, after) {
       change = null;
       at += old[i++].length;
       j++;
-    } else if (i < old.length && (j === fresh.length || left[i + 1][j] >= left[i][j + 1])) {
+    } else if (i < old.length && (!small || j === fresh.length || left[i + 1][j] >= left[i][j + 1])) {
       open();
       at += old[i++].length;
       change.until = at;

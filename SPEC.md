@@ -36,10 +36,13 @@ The difference between cut and lost is the whole product. It can only be told fr
 Runs unchanged in Node and in a browser: no `node:` imports, no `document`, no packages. The page runs it on a visitor's own files, which never leave the browser.
 
 ### `zip.js`
-`unzip(bytes) → Promise<Map<name, Uint8Array>>` and `zip(map) → Promise<Uint8Array>`, with `DecompressionStream` and `CompressionStream`. Refuses archives that unpack to more than 200 MB.
+`unzip(bytes) → Promise<Map<name, Uint8Array>>` and `zip(map) → Promise<Uint8Array>`, with `DecompressionStream` and `CompressionStream`. Refuses archives that unpack to more than 200 MB, whatever size they claim to be. `unzip(bytes, wanted)` can skip parts nobody will read, such as pictures.
+
+### `xml.js` and `compare.js`
+Helpers. `xml.js` is a small XML reader that keeps the place of every element in the source. `compare.js` compares wordings: how much two have in common, whether one is inside another, and what changed between two texts.
 
 ### `word.js`
-`readWord(bytes) → Promise<Word>`, or throws an `Error` whose message is a plain reason: "It has a password.", "It's an old .doc file.", "It isn't a Word file.", "It's damaged."
+`readWord(bytes) → Promise<Word>`, or throws an `Error` whose message is a plain reason: "It has a password.", "It's an old .doc file.", "It isn't a Word file.", "It's damaged.", "It's far too big."
 
 ```
 { paragraphs: [{ text, heading: true|false }],   // body only, in order, empty ones left out
@@ -48,7 +51,7 @@ Runs unchanged in Node and in a browser: no `node:` imports, no `document`, no p
   marks: ["00A1B2C3", ...], root: "00..."|null } // Word's hidden session numbers
 ```
 
-Text already deleted with tracked changes is left out, and inserted text counts. Table cells count as paragraphs. Text boxes count once. Field codes, headers, footers and footnotes don't count.
+Text already deleted with tracked changes is left out, and inserted text counts. Table cells count as paragraphs. Text boxes count once. Field codes, headers, footers, footnotes and the table of contents don't count. The date python-docx puts on every file it makes counts as no date.
 
 ### `family.js`
 `familiesOf(copies, { final?: id }) → { families: [Family], strangers: [id] }`, biggest family first. `final` overrules the engine for the family that copy is in. A copy is `{ id, name, date?: ISO, ...Word }`, where `date` is the date on the file, used only when there is nothing better.
@@ -60,33 +63,39 @@ Family = {
   final: id, sure: true|false, rival: id|null,    // rival: the other end of a line that came closest
   newest: id, loudest: id,
   carries: { id: n }, changes: n,                 // how many of the family's changes each copy has in it
-  lost: [Lost], cut: [{ key, text, by: id, stillIn: [id] }],
+  lost: [Lost], cut: [{ key, column, text, by: id, stillIn: [id] }],   // stillIn: every copy that has it, in any wording
   knit: Knit }
 
-Lost = { key, kind: "paragraph"|"change"|"two takes", text, was?: text, from: id, alsoIn: [id], by, saved,
+Lost = { key, column, kind: "paragraph"|"change"|"two takes", text, was?: text, from: id, alsoIn: [id], by, saved,
          after: n|-1,      // paragraph number in the final it belongs after
-         at?: n }          // for a change: the paragraph number in the final
+         at?: n }          // for a change or two takes: the paragraph number in the final
 ```
+
+`column` is its column in the jumper. `was` is what the final says now. `lost` is in the order of the final.
 
 `key` is a short hash of the text, so an answer you gave once is remembered.
 
 How it is worked out:
 
-1. **Who is related.** By shared runs of words. Never by names, dates or marks alone. Marks can only strengthen a link the text already shows, and known template numbers (python-docx's `00B47730`, and any set shared by files whose text has nothing in common) don't count.
-2. **Who is older.** If one copy's marks are all in the other and the other has more, it is older. Otherwise the date saved inside the file. Only if those are missing, the date on the file, then a number in the name. `why` says which was used.
-3. **Who came from whom.** Each copy grew out of the older copy it differs from least. Twins hang off the older twin.
-4. **Which is the final.** Of the copies nothing grew out of, compare any two by the words written along each line since they split. Twice as many is a clear win. Anything closer goes to the newer copy, and then `sure` is false.
-5. **What got lost.** Three-way, as in any merge. A paragraph is lost if it is in the last copy of its own line, was never in the final or anything the final grew from, and really isn't in the final: not reworded, not moved, not swallowed by a longer paragraph. If the final's wording is still the old one and another copy improved it, that is a `change`. If both changed it, `two takes`. Under six words is nothing.
+1. **Who is related.** By shared runs of words: over half the shorter text (55%) is in the longer one in stretches of eight words or more, and that is at least a tenth of the longer one, so a letterhead isn't enough. Never by names, dates or marks. On real files, forms made from one template share hundreds of marks and hardly any text, so marks have no say here at all.
+2. **Who is older.** If one copy's marks are all in the other and the other has more, it is older. Otherwise the date saved inside the file, then the date on the file. If those are the same, a copy with no marks has been through another program since. Then a number in the name, then a guess. `why` says which was used. python-docx's own marks don't count.
+3. **Who came from whom.** If the marks of some older copies are all in this one, the one with the most is its parent, unless a copy with no marks at all fits better. Otherwise it is the older copy it differs from least. Words written count in full, words dropped count for a third, and each place touched or moved for three words. Twins hang off the older twin.
+4. **Which is the final.** Of the copies nothing grew out of, compare any two by the words written along each line since they split. The newer one wins, unless an older one has written three times as many. `sure` is true only when there is little to argue about: every older line wrote less than half as much, every newer line is no more than a touch-up (about ten words' worth of work), the final isn't just somebody's short version, and no link on its line was put in order by a name, a guess, or dates on files less than an hour apart.
+5. **What got lost.** Three-way, as in any merge. A paragraph is lost if it is in the last copy of its own line, was never in the final or anything the final grew from, and really isn't in the final: not reworded, not moved, not swallowed by a longer paragraph. If the final's wording is still the old one and another copy improved it, that is a `change`. If both changed it, `two takes`. Under six words is nothing, except in a `change`, where a typo put right counts. A paragraph that other copies have in different wordings is offered once, in the newest. When in doubt it is not offered.
+
+Without marks, a copy missing from the folder can hide a lost paragraph: two cousins look like parent and child, and what only the first one had looks cut.
 
 Names decide nothing but `loud`, so renaming every file must give the same verdict on the same text.
 
 `loud` counts how hard a name insists: final, real, actual, use this, last, latest, submit, version numbers, capitals, exclamation marks.
 
 ### `knit.js`
-The evidence as a jumper. `knit(family pieces) → { columns: n, rows: [{ id, stitches: [colour|null] }], lost: [column], cut: [column] }`. One row per copy, oldest first. One column per paragraph, in reading order. `colour` is the row number of the copy where that wording first appeared, so the same colour in a column is the same wording. `null` is a hole. Lost paragraphs are dropped stitches.
+The evidence as a jumper. `knit(family pieces) → { columns: n, rows: [{ id, stitches: [colour|null], at: [n|null] }], lost: [column], cut: [column] }`. One row per copy, oldest first. One column per paragraph, in reading order. `colour` is the row number of the copy where that wording first appeared, so the same colour in a column is the same wording. `null` is a hole. `at` is the number of the paragraph behind each stitch, in that copy. Lost paragraphs are dropped stitches.
 
 ### `rescue.js`
-`rescue(finalBytes, picks) → Promise<Uint8Array>`. `picks` are `Lost` entries. Gives a new Word file in which each pick is a **tracked change** by the person who wrote it, dated when they saved it, so you accept or refuse it in Word. Everything else in the file stays byte for byte. Refusing every change gives the final's text back exactly.
+`rescue(finalBytes, picks) → Promise<Uint8Array>`. `picks` are `Lost` entries. Gives a new Word file in which each pick is a **tracked change** by the person who wrote it, dated when they saved it, so you accept or refuse it in Word. Everything else in the file stays byte for byte. Refusing every change gives the final's text back exactly (a paragraph added at the very end can leave an empty line).
+
+A paragraph goes in below the one it belongs after, but outside a table, box or frame that ends there. It looks like that paragraph, or like the nearest plain one if that is a heading or a list item, without bold, italic or underline. A `change` or `two takes` marks only the words that differ. If the final no longer says `was`, the new wording goes in underneath instead.
 
 ### `script.js`
 The running order and every word the host says, written by us and filled with facts from the family.

@@ -80,7 +80,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     const animation = el.animate(frames, { duration: run.fast || calm.matches ? 1 : ms, easing, fill: 'forwards' });
     await Promise.race([animation.finished, run.hurry]).catch(() => {});
     animation.finish();
-    animation.commitStyles();
+    try { animation.commitStyles(); } catch { /* It was drawn again or put away meanwhile, so there's nothing to leave there. */ }
     animation.cancel();
   }
   const reset = (el) => el?.removeAttribute('style');
@@ -159,9 +159,10 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     babies = [];
     listener = null;
     tags = tagsFor(show.family.copies, show.strangers);
-    const entering = show.cues.filter(({ cue }) => cue === 'enter');
-    const seats = [...new Set([...entering.map(({ seat }) => seat).filter(Boolean), 2])];
-    const seen = new Set([show.family.final, ...entering.map(({ id }) => id), ...show.cues.filter(({ cue }) => cue === 'twin').map(({ id }) => id)]);
+    const all = (name) => show.cues.filter(({ cue }) => cue === name);
+    // The final sits down in the end, so there has to be a chair next to whoever gives the paragraphs back.
+    const seats = [...new Set([...all('enter').map(({ seat }) => seat).filter(Boolean), 2, ...all('reunion').map(() => 3)])];
+    const seen = new Set([show.family.final, ...all('enter').map(({ id }) => id), ...all('twin').map(({ id }) => id)]);
     const quiet = show.family.copies.filter(({ id }) => !seen.has(id)).slice(0, 4);
     layer('twin').innerHTML = spot('twin');
     layer('seats').innerHTML = seats.map(chair).join('');

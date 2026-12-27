@@ -1,6 +1,6 @@
 # You Are Not the Final: how it is built
 
-**In two sentences.** Your folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
+**In two sentences.** Your Box folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
 This file is the contract between the parts.
 
@@ -24,11 +24,13 @@ This file is the contract between the parts.
 | the family | Copies that are versions of one document. A folder can hold several families, and each gets its own show |
 | a stranger | A file whose text is nobody's |
 | twins | Copies with exactly the same text |
-| the final | The copy at the end of the longest line of writing |
+| the final | The copy at the end of the longest line of work |
+| a sitting | One go at a file. Word gives each a random number, puts it on what is typed in it, and keeps a list in the file of all the ones it has been through |
+| a ghost | A version the agent once read and that something else has been saved over. It's in no folder any more |
 | a cut paragraph | The final's own line had it, and somebody took it out. **It stays cut** |
 | a lost paragraph | Written in another copy, and never seen by the final or by anything it grew from |
 
-The difference between cut and lost is the whole product. It can only be told from the family tree.
+The difference between cut and lost is the whole product. If the final's list has the number that is on a paragraph, the paragraph was there once and somebody cut it. If it hasn't, the paragraph never arrived. Without numbers it can only be told from the family tree.
 
 ## The engine: `web/engine/`
 
@@ -44,35 +46,39 @@ Helpers. `xml.js` is a small XML reader that keeps the place of every element in
 `readWord(bytes) → Promise<Word>`, or throws an `Error` whose message is a plain reason: "It has a password.", "It's an old .doc file.", "It isn't a Word file.", "It's damaged.", "It's far too big."
 
 ```
-{ paragraphs: [{ text, heading: true|false }],   // body only, in order, empty ones left out
+{ paragraphs: [{ text, heading: true|false,       // body only, in order, empty ones left out
+                 sat: "00A1B2C3"|null }],         // the sitting most of it was typed in
   saved: ISO|null, born: ISO|null,               // the dates kept inside the file
   by: "Nadia"|null, saves: 14|null, minutes: 95|null,
-  marks: ["00A1B2C3", ...], root: "00..."|null } // Word's hidden session numbers
+  marks: ["00A1B2C3", ...], root: "00..."|null } // every sitting this file has been through
 ```
+
+A number made of noughts is no number.
 
 A file is far too big if one part of it has more than 20 MB of text and markup, or if it has more than 50,000 paragraphs.
 
 Text already deleted with tracked changes is left out, and inserted text counts. Table cells count as paragraphs. Text boxes count once. Field codes, headers, footers, footnotes and the table of contents don't count. The date python-docx puts on every file it makes counts as no date.
 
 ### `family.js`
-`familiesOf(copies, { final?: id }) → { families: [Family], strangers: [id] }`, biggest family first. `final` overrules the engine for the family that copy is in. A copy is `{ id, name, date?: ISO, ...Word }`, where `date` is the date on the file, used only when there is nothing better.
+`familiesOf(copies, { final?: id }) → { families: [Family], strangers: [id] }`, biggest family first. `final` overrules the engine for the family that copy is in. A copy is `{ id, name, date?: ISO, gone?: ISO, ...Word }`, where `date` is the date on the file, used only when there is nothing better, and `gone` is when something else was saved over it. A ghost can be a parent and can have lost paragraphs, but it is never the final, the newest or the loudest.
 
 ```
 Family = {
-  copies: [{ id, name, saved, by, saves, minutes, words, paragraphs: n, loud: 0.., twinOf: id|null }],  // oldest first
-  tree:   [{ id, from: id|null, added: n, cut: n, changed: n, wrote: words, why: "marks"|"saved"|"date"|"name"|"guess" }],
+  copies: [{ id, name, saved, by, saves, minutes, words, paragraphs: n, loud: 0.., twinOf: id|null, gone: ISO|null }],  // oldest first
+  tree:   [{ id, from: id|null, added: n, cut: n, changed: n, wrote: words, why: "marks"|"saved"|"date"|"name"|"guess",
+             apart?: true }],                     // it didn't grow out of 'from': both grew out of something that isn't here
   final: id, sure: true|false, rival: id|null,    // rival: the other end of a line that came closest
   newest: id, loudest: id,
   carries: { id: n }, changes: n,                 // how many of the family's changes each copy has in it
   lost: [Lost], cut: [{ key, column, text, by: id, stillIn: [id] }],   // stillIn: every copy that has it, in any wording
   knit: Knit }
 
-Lost = { key, column, kind: "paragraph"|"change"|"two takes", text, was?: text, from: id, alsoIn: [id], by, saved,
+Lost = { key, column, kind: "paragraph"|"change"|"two takes", text, was?: text, from: id, gone?: true, alsoIn: [id], by, saved,
          after: n|-1,      // paragraph number in the final it belongs after
          at?: n }          // for a change or two takes: the paragraph number in the final
 ```
 
-`column` is its column in the jumper. `was` is what the final says now. `lost` is in the order of the final.
+`column` is its column in the knitting. `gone` means that only a ghost has it. `was` is what the final says now. `lost` is in the order of the final.
 
 `key` is a short hash of the text, so an answer you gave once is remembered.
 
@@ -80,18 +86,20 @@ How it is worked out:
 
 1. **Who is related.** By shared runs of words: over half the shorter text (55%) is in the longer one in stretches of eight words or more, and that is at least a tenth of the longer one, so a letterhead isn't enough. Never by names, dates or marks. On real files, forms made from one template share hundreds of marks and hardly any text, so marks have no say here at all.
 2. **Who is older.** If one copy's marks are all in the other and the other has more, it is older. Otherwise the date saved inside the file, then the date on the file. If those are the same, a copy with no marks has been through another program since. Then a number in the name, then a guess. `why` says which was used. python-docx's own marks don't count.
-3. **Who came from whom.** If the marks of some older copies are all in this one, the one with the most is its parent, unless a copy with no marks at all fits better. Otherwise it is the older copy it differs from least. Words written count in full, words dropped count for a third, and each place touched or moved for three words. Twins hang off the older twin.
-4. **Which is the final.** Of the copies nothing grew out of, compare any two by the words written along each line since they split. The newer one wins, unless an older one has written three times as many. `sure` is true only when there is little to argue about: every older line wrote less than half as much, every newer line is no more than a touch-up (about ten words' worth of work), the final isn't just somebody's short version, and no link on its line was put in order by a name, a guess, or dates on files less than an hour apart.
-5. **What got lost.** Three-way, as in any merge. A paragraph is lost if it is in the last copy of its own line, was never in the final or anything the final grew from, and really isn't in the final: not reworded, not moved, not swallowed by a longer paragraph. If the final's wording is still the old one and another copy improved it, that is a `change`. If both changed it, `two takes`. Under six words is nothing, except in a `change`, where a typo put right counts. A paragraph that other copies have in different wordings is offered once, in the newest. When in doubt it is not offered.
+3. **Who came from whom.** If the marks of some older copies are all in this one, the one with the most is its parent, unless a copy with no marks at all fits better. Otherwise it is the older copy it differs from least. Words written count in full, words dropped count for a third, and each place touched or moved for three words. Twins hang off the older twin. If two copies share marks and neither has all of the other's, neither grew out of the other: what they both came from is missing. The tree still hangs one below the other, marked `apart`, and only what each did since they split counts as a change.
+4. **Which is the final.** Where the tree forks, compare the work along each line since they split, counted as in step 3: writing, cutting and moving. A short version is the exception: when somebody drops over a third of a copy and hardly writes a word, that isn't work. The newer line wins, unless an older one has three times the work in it. `sure` is true only when there is little to argue about: every older line has less than half the work, every newer line is no more than a touch-up (about ten words' worth), the final isn't just somebody's short version, and no link on its line was put in order by a name, a guess, or dates on files less than an hour apart.
+5. **What got lost.** Three-way, as in any merge. A paragraph is lost if it is in the last copy of another line, was never in the final or anything the final grew from, and really isn't in the final: not reworded, not moved, not swallowed by a longer paragraph. The number on it has the last word: if the final has been through that sitting, somebody cut it. If the final's wording is still the old one and another copy improved it, that is a `change`. If both changed it, `two takes`. Under six words is nothing, except in a `change`, where a typo put right counts. A paragraph that other copies have in different wordings is offered once, in the newest. When in doubt it is not offered.
 
-Without marks, a copy missing from the folder can hide a lost paragraph: two cousins look like parent and child, and what only the first one had looks cut.
+The numbers are only asked when they can know. Two copies have to share some, and most of the text they share has to have a number they share too. Otherwise somebody pasted it across, and then the numbers know nothing about it.
+
+Without numbers, a copy missing from the folder can hide a lost paragraph: two cousins look like parent and child, and what only the first one had looks cut.
 
 Names decide nothing but `loud`, so renaming every file must give the same verdict on the same text.
 
 `loud` counts how hard a name insists: final, real, actual, use this, last, latest, submit, version numbers, capitals, exclamation marks.
 
 ### `knit.js`
-The evidence as a jumper. `knit(family pieces) → { columns: n, rows: [{ id, stitches: [colour|null], at: [n|null] }], lost: [column], cut: [column] }`. One row per copy, oldest first. One column per paragraph, in reading order. `colour` is the row number of the copy where that wording first appeared, so the same colour in a column is the same wording. `null` is a hole. `at` is the number of the paragraph behind each stitch, in that copy. Lost paragraphs are dropped stitches.
+The evidence as knitting. `knit(family pieces) → { columns: n, rows: [{ id, stitches: [colour|null], at: [n|null] }], lost: [column], cut: [column] }`. One row per copy, oldest first. One column per paragraph, in reading order. `colour` is the row number of the copy where that wording first appeared, so the same colour in a column is the same wording. `null` is a hole. `at` is the number of the paragraph behind each stitch, in that copy. Lost paragraphs are dropped stitches.
 
 ### `rescue.js`
 `rescue(finalBytes, picks) → Promise<Uint8Array>`. `picks` are `Lost` entries. Gives a new Word file in which each pick is a **tracked change** by the person who wrote it, dated when they saved it, so you accept or refuse it in Word. Everything else in the file stays byte for byte. Refusing every change gives the final's text back exactly (a paragraph added at the very end can leave an empty line).
@@ -103,22 +111,21 @@ A file it can't add to safely is refused with "It's saved in an unusual way, so 
 ### `script.js`
 The running order and every word the host says, written by us and filled with facts from the family.
 
-- `questionsFor({ family, strangers }) → [{ q, kind, asks, id }]`: what the host asks, and which copy has to answer.
-- `writeShow({ family, strangers, texts, lines, zone }) → [cue]`. `strangers` are `{ id, name, by }`. `texts` is `{ ID: [paragraph text] }` and includes the strangers. `lines` is `{ q: { id, n } }`: which of its own sentences each guest answers with. `zone` is the time zone for "1:47 in the morning".
-- `castShow({ family, strangers })`: who gets which chair. The star is the copy everybody would have picked: the one saved last, or else the one with the loudest name.
+- `questionsFor({ family }) → [{ q, kind, asks, id }]`: what the host asks, and which copy has to answer.
+- `writeShow({ family, strangers, texts, lines, zone, place, woke }) → [cue]`. `strangers` are `{ id, name, by }`. `texts` is `{ ID: [paragraph text] }` and includes the strangers and ghosts. `lines` is `{ q: { id, n } }`: which of its own sentences each guest answers with. `zone` is the time zone for "1:47 in the morning". `place` is where the folder is ("Box"), if we can put a file back there. `woke` is how it was before this look: `{ quiet: n, since: ISO, changed: [{ id, isNew }] }`, where `quiet` counts the looks that found nothing.
+- `castShow({ family })`: who gets which chair. The star is the copy everybody would have picked: the one saved last, or else the one with the loudest name.
 - `tagsFor(copies, strangers)`: a short name for each copy, for its name tag.
 
 The order never changes. What isn't there is left out:
 
-1. Titles, the announcer, the host.
-2. The star. "Are you the final?"
-3. Another copy, and its twin if it has one.
-4. A stranger, who leaves by the hook.
-5. The copy with the lost paragraphs on its lap.
-6. The results, knitted. The star is NOT the final. If it still has something the final's own line cut, it reads it out. It faints.
-7. The spotlight finds the final in the back row. If `sure` is false, the host says so first.
-8. The final meets its lost paragraphs, and the stage waits while you decide.
-9. "Go home. Be one document." Credits.
+1. The star is already in the chair. "So. Are you the final?" "The sweater says..." It is NOT the final. If `sure` is false, it is PROBABLY not. All of this is over in fifteen seconds.
+2. Titles, the announcer, and the folder with every name in it. If the agent had looked three times or more without finding anything new, the host says how many.
+3. The sweater comes down. What the star wrote since the split, against what the final's side wrote. If it still has something the final's own line cut, it reads it out. It faints.
+4. Another copy, and its twin if it has one.
+5. The copy with the lost paragraphs on its lap. A ghost comes before anybody else.
+6. "The final is in the room tonight." If `sure` is false, the host says what else it could be. The spotlight finds it in the back row.
+7. The final meets its lost paragraphs, and the show waits while you decide.
+8. The folder again, with one more file in it. "Go home. Be one document." Credits.
 
 ### `lines.js`
 - `sentencesOf([paragraph text]) → [{ n, text, paragraph }]`
@@ -131,9 +138,10 @@ The order never changes. What isn't there is left out:
 
 1. List the Box folder. If no `.docx` is new, changed or gone since last time, note it in the diary and stop.
 2. Read the new ones (at most 60 files of at most 15 MB) into `copies/`.
-3. Work out the families. For each one of two copies or more whose final or lost paragraphs changed, make a show.
-4. The model picks the lines (`lib/casting.mjs`), by number. It also says whether a lost paragraph is already in the final in other words, again by pointing at a paragraph. That adds a warning (`same: n` on that `Lost`, a paragraph number in the final), and never removes anything.
-5. The voices are made and the episode is saved.
+3. If a file is different from last time, compare the version on disk with the one that's there now. If the old one has been through a sitting that the new one hasn't, somebody saved another copy over it, and it joins the family as a ghost. That only happens when it has something no other copy has. At most 20 old versions of each file are remembered, until the file leaves the folder. A new version of the same work is no ghost, and with no numbers there is no telling.
+4. Work out the families. For each one of two copies or more, make a show if the verdict changed, if another paragraph got lost, or if somebody saved a newer copy that isn't the final.
+5. The model picks the lines (`lib/casting.mjs`), by number. It also says whether a lost paragraph is already in the final in other words, again by pointing at a paragraph. That adds a warning (`same: n` on that `Lost`, a paragraph number in the final), and never removes anything.
+6. The voices are made and the episode is saved.
 
 Its own file, `THE ACTUAL FINAL.docx`, is skipped while it is exactly as we left it. Once you have worked on it, it is a copy like any other, and it is never written over: the next go makes `(2)`.
 
@@ -150,24 +158,24 @@ Runs from `bin/look`: every 15 minutes by a Fly.io automation, which wakes the S
 /home/show/                    mode 0700
   settings.json                { "folder": "BOX_ID", "name": "Speech", "zone": "Europe/London" }
   copies/ID-SHA1.docx          what it has read
-  read.json                    what each file in the folder was when last read, and which files are ours
+  read.json                    what each file in the folder was when last read, its older versions, and which files are ours
   answers.json                 { KEY: "in"|"out" }: what you decided about each lost paragraph
   episodes/N/episode.json      and episodes/N/voices/NN.mp3
   spoken/HASH.mp3              every line said before, by voice and text, so it is never paid for twice
   diary.jsonl                  { "at", "did": "looked"|"made"|"put back"|"slept badly", ... }
 ```
 
-The diary is shown on the public page, so it holds only counts, episode numbers and our own words: never a file name or anything from inside a file.
+The diary is shown on the public page, so it holds only counts, episode numbers and our own words: never a file name or anything from inside a file. An entry for a look can have `over`: how many files something else had been saved over since the last one. On the pages, quiet looks in a row become one entry with `times`.
 
 Every path hangs off `SHOW_ROOT` (default `/`) so tests can use a folder.
 
 ### An episode: `episode.json`
 
-`{ "number", "kind": "real"|"rehearsal", "made": ISO, "folder": name, "zone": "Europe/London", "model", "asked": n, "family": Family, "strangers": [{id,name,by}], "refused": [{name, why}], "texts": { ID: [paragraph text] }, "files": { ID: sha1 }, "overruled"?: ID, "cues": [cue], "voices": { CUE: { "file": "voices/03.mp3", "seconds": 2.4 } } }`
+`{ "number", "kind": "real"|"rehearsal", "made": ISO, "folder": name, "zone": "Europe/London", "model", "asked": n, "family": Family, "strangers": [{id,name,by}], "refused": [{name, why}], "texts": { ID: [paragraph text] }, "files": { ID: sha1 }, "overruled"?: ID, "woke": {…}|null, "cues": [cue], "voices": { CUE: { "file": "voices/03.mp3", "seconds": 2.4 } } }`
 
-`CUE` is a `say` cue's `n`. `files` says which copy on disk each text came from. `model` is `null` when a simple rule picked the lines.
+A ghost's `ID` is the file's, then `@`, then the start of its `sha1`. `CUE` is a `say` cue's `n`. `files` says which copy on disk each text came from. `model` is `null` when a simple rule picked the lines.
 
-The one in `web/recorded/` also has `originals: { ID: "files/01.docx" }`, so that a visitor's browser can do the tracked changes and swap the names round itself. `speakHere: true` means there are no recorded voices, and the browser reads it out with one that lives on that computer.
+The one in `web/recorded/` also has `originals: { ID: "files/01.docx" }`, so that a visitor's browser can do the tracked changes and swap the names round itself. `speakHere: true` means there are no recorded voices, and the browser reads it out with one that lives on that computer. The diary that goes with it is `web/recorded/diary.json`, for a copy of the page with no agent behind it.
 
 ## Cues
 
@@ -175,36 +183,37 @@ The stage plays these in order. `say` cues have a `voice`.
 
 | cue | fields |
 |---|---|
+| `enter` | `id`, `seat: 1\|2\|3`, `mood`, `holding?: [Lost key]`, `already?: true` for whoever is in the chair when the show opens |
+| `caption` | `big`, `small`: a file name and a fact about it. `quick?: true` doesn't wait long |
+| `say` | `n`, `who: "host"\|"announcer"\|ID`, `text`, `aloud?` (what the voice reads when it differs, "final version 2" for `final_v2`), `mood?`, `from?: { id, paragraph }` when it is a real line of a file, `key?` for a lost paragraph read out in full, `reads?: "NOT"\|"NOT?"`: the host's own sweater comes up, with this word knitted on it |
+| `verdict` | `id`, `final: true\|false`: the stamp |
 | `titles` | |
-| `say` | `n`, `who: "host"\|"announcer"\|ID`, `text`, `aloud?` (what the voice reads when it differs, "final v2" for `final_v2`), `mood?`, `from?: { id, paragraph }` when it is a real line of a file. `knit?`: see below |
-| `enter` | `id`, `seat: 0\|1\|2\|3`, `mood`, `holding?: [Lost key]`. Seat 0 is standing at the front |
-| `caption` | `big`, `small`: a file name and a fact about it |
-| `twin` | `id`, `of`: a twin pops up beside the other |
-| `jumper` | the evidence comes down on a hanger |
-| `off` | `id`: the hook takes a stranger away |
-| `roll` | drum roll |
-| `verdict` | `id`, `final: true\|false` |
+| `folder` | `place`, `ids`, `added?`: the names in the folder, and the new one |
+| `sweater` | the evidence comes down on a hanger |
 | `faint` | `id`: goes over sideways, chair and all |
+| `twin` | `id`, `of`: a twin pops up beside the other |
 | `find` | `id`: the spotlight looks for the final in the back row |
 | `reunion` | `id`, `from`, `keys: [Lost key]` |
 | `ask` | `keys: [Lost key]`: the stage waits for you to say put it back or leave it out |
 | `credits` | `lines: [text]` |
 
-A `say`, `caption` or `roll` may have `knit: { id?, columns? }`: the camera looks at the knitting while it happens, at that copy's row, or at those stitches of it.
+A `say` or `caption` may have `knit: { id?, columns? }`: the camera looks at the knitting while it happens, at that copy's row, or at those stitches of it. `when: "in"|"out"` leaves a cue out unless something, or nothing, went back in.
 
 ## The pages
 
 | In `web/` | |
 |---|---|
-| `stage.js` | `createStage(element, { onAsk, onEnd })` gives `pose(episode)`, `play(episode, { from })`, `skip()`, `stop()` and `leave()`. `from` starts part of the way in. "Skip" hurries everything but the question about your paragraphs |
-| `cast.js`, `set.js`, `jumper.js` | the drawings: people and furniture, the studio, the knitting |
+| `front.js` | `createFront(element, seen)` draws the sweater that is the public page's first screen, to fit the window, with a hole where its television is. `seen` gets the hole's place and size. `leave(ms)` flies into the television and takes the sweater away |
+| `stage.js` | `createStage(element, { onAsk, onEnd })` gives `pose(episode, screen)`, `frame(screen)`, `open(ms)`, `play(episode, { from })`, `skip()`, `stop()` and `leave()`. `screen` is the part of the stage that shows through the television, and `open` grows it from there to the whole window. `from` starts part of the way in. "Skip" hurries everything but the question about your paragraphs |
+| `cast.js`, `set.js`, `sweater.js` | the drawings: people and furniture, the studio, the knitted evidence |
+| `wool.js` | the wool: colours, stitches and knitted letters. Everything knitted is made from these, and so are `knit.svg`, `band.svg`, `leopard.svg` and `hem.svg`, by `tools/knit-page.mjs` |
 | `sound.js` | the band and the crowd, made on the spot, and the voices |
-| `player.js`, `ask.js`, `evidence.js` | what both pages share: the stage with its buttons, the card where you decide, the knitting laid flat to check |
+| `player.js`, `ask.js`, `evidence.js` | what both pages share: the stage with its buttons and the diary, the card where you decide, the knitting laid flat to check |
 | `main.js`, `own.js` | the public page, and a visitor's own files |
 
 The pages allow no inline scripts or styles, and load nothing from anywhere else.
 
-**Public**, `server.mjs`, service `http`, port 8080. Serves `web/` and `GET /api/status` → `{ looked: ISO, next: ISO, diary: [last 20] }`, with no names of files or folders in it. `web/recorded/` holds the demo episode as plain files, so the page also works with no server. Nothing a visitor drops on the page is sent anywhere.
+**Public**, `server.mjs`, service `http`, port 8080. Serves `web/` and `GET /api/status` → `{ looked: ISO, next: ISO, diary: [last 20, oldest first] }`, with no names of files or folders in it. `web/recorded/` holds the demo episode and its diary as plain files, so the page also works with no server. Nothing a visitor drops on the page is sent anywhere.
 
 **Private**, `desk.mjs`, service `desk`, port 8081. Fly.io keeps this address private to you. The same stage, showing your own folder.
 
@@ -232,4 +241,9 @@ The helpers are `lib/connectors.mjs`, `lib/think.mjs` and `lib/voice.mjs`.
 
 ## The demo folder: `demo/`
 
-A best man's speech four people have "helped" with, plus an invoice that isn't related to anybody. `demo/speech.mjs` holds the text of every copy, and `tools/make-demo.mjs` turns it into Word files with dates, authors and session numbers like Word's own.
+A best man's speech four people have "helped" with, plus an invoice that isn't related to anybody. `demo/speech.mjs` holds the text of every copy, and which day each turned up. `tools/make-demo.mjs` turns it into Word files with dates, authors and sitting numbers like Word's own:
+
+- `demo/folder/`: the nine files in the folder on the morning of the wedding.
+- `demo/saved-over/`: Nadia's version of `Best man speech_final.docx`, which Tom saved over.
+
+`tools/fill-box.mjs` puts them into a real Box folder, one day at a time (`monday`, `thursday`, `saturday`), so that the agent sees what somebody who was watching would have seen. It leaves the folder alone if there is anything else in it. `tools/rehearse.mjs` does the same with a pretend Box.

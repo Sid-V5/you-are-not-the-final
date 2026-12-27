@@ -39,8 +39,9 @@ test('which sitting most of a paragraph was typed in', async () => {
     `<w:p w:rsidR="00AAAAAA" w:rsidRDefault="00BBBBBB">${run('Most of this is old, ')}${run('but not this', '00CCCCCC')}${run(' and it stays old.')}</w:p>`,
     `<w:p w:rsidR="00AAAAAA" w:rsidRDefault="00BBBBBB">${run('Old. ')}${run('Nearly all of it was typed later.', '00CCCCCC')}</w:p>`,
     `<w:p>${run('Nobody knows.')}</w:p>`,
+    `<w:p w:rsidR="00000000" w:rsidRDefault="00000000">${run('Another program filled this in with noughts.')}</w:p>`,
   ].join('')));
-  assert.deepEqual(paragraphs.map(({ sat }) => sat), ['00BBBBBB', '00BBBBBB', '00CCCCCC', null]);
+  assert.deepEqual(paragraphs.map(({ sat }) => sat), ['00BBBBBB', '00BBBBBB', '00CCCCCC', null, null]);
 });
 
 test('tracked changes, tables, text boxes, fields and odd characters', async () => {

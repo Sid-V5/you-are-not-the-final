@@ -1,85 +1,93 @@
 # You Are Not the Final
 
-![A talk show stage. The host is a stapler, the guests are Word documents, and FINAL_REAL_USE_THIS has just been stamped NOT THE FINAL.](web/share.png)
+![An ugly Christmas sweater with YOU ARE NOT THE FINAL knitted across the chest. In its belly is a television with antlers. On it is a talk show: the host is a stapler, and his guest is a Word document that has just been stamped NOT THE FINAL.](web/share.png)
 
-Your folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
+Your Box folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
 **[Watch the show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
 
-## What happens
+## Tonight's guests
 
-1. **It looks in one of your Box folders** every quarter of an hour. If nobody has touched anything, it goes back to sleep.
-2. **It works out the family.** Which copy grew out of which, and who wrote what along the way.
-3. **It makes a show about it.** The host is a stapler called Monty Clinch. The guests are your documents.
-4. **The results come in, and they're a jumper.** One row for each copy, one stitch for each paragraph. The same colour means the same words. A hole means that copy hasn't got it.
-5. **It finds the final.** The loudest file is sure it's the one. The real one is usually sitting quietly in the audience, and in the demo it's called `Document1 (3).docx`.
-6. **It asks you about each lost paragraph.** Say which ones go back, and one new file appears in your folder: `THE ACTUAL FINAL.docx`. It's the final, with those paragraphs added as Word's own tracked changes, under the name of whoever wrote them.
+It's the morning of the wedding, and there are nine Word files in the folder. All of it is made up.
 
-It never changes, renames or deletes your files. If you put more back later, that becomes a new version of the same file, which is what Box wanted you to do in the first place.
+- **`FINAL_REAL_USE_THIS`** was saved last and has the loudest name. Tom, the best man, opened an old copy on his phone and fixed one typo. It still has the story about Amsterdam in it, which the groom's mother had cut on purpose. *It is NOT the final.*
+- **`FINAL_FINAL`** has a twin.
+- **`final_invoice_marquee`** isn't related to anybody.
+- **`Document1 (3)`** is sitting in the back row and hasn't said a word. *It's the final.*
+- **A ghost.** On Monday evening Nadia opened `_final`, wrote two paragraphs about the groom's dad, and saved. Tom still had the file open, and saved his over hers. There's no trace of her paragraphs in the folder. The agent had looked on Monday, so it still has them.
+
+The host is a stapler called Monty Clinch. He reads the results off a sweater his mother knitted: one row for each copy, one stitch for each paragraph, a hole where a copy hasn't got it. Then the show stops and waits, because what goes back in is up to you.
+
+If you say yes, one new file appears in your Box folder: `THE ACTUAL FINAL.docx`. It's the final, with Nadia's paragraphs added as Word's own tracked changes, under her name. Your files are never changed, renamed or deleted.
 
 ## Cut, or lost?
 
-This is the hard part, and the part that isn't a joke.
+This is the part that isn't a joke. Compare two copies, and you'll see that one has a paragraph the other hasn't. You won't see why.
 
-Compare two copies and you'll see that one has a paragraph the other hasn't. You won't see why. Maybe somebody took it out on purpose. Maybe Nadia wrote it in her own copy one night and nobody ever looked.
+- Somebody **cut** it. Then it should stay cut, and nobody should ask you about it.
+- Or it got **lost**: written in some other copy, and the final never had it. That's the one you want to hear about.
 
-So it draws the family tree first.
+Word happens to know. It gives every sitting a random number, stamps what you type with it, and keeps a list in the file of all the sittings that file has been through. So:
 
-- If the final grew out of a copy that had the paragraph, somebody **cut** it. It stays cut, and you're never asked.
-- If neither the final nor anything it grew out of ever had it, it was **lost**. That's the one you're asked about.
+> If the final's list has the number on the paragraph, the paragraph was there once and somebody took it out.<br>
+> If it hasn't, the paragraph never arrived.
 
-In the demo, the groom's mother cut a story about Amsterdam from the best man's speech. The newest and loudest copy still has it, and it was nearly the one they used. Nadia wrote two paragraphs about the groom's dad, and the final has never seen them.
+Before trusting that, we checked it on 149 Word files from public websites. Six had no list. In the other 143, every one of the 20,732 paragraphs had a number, and it was in its own file's list. Word doesn't seem to tidy old numbers away either: in about half of those files, more than three quarters of the list belonged to nothing still in the text.
 
-Word helps with this. It tags what you type with a random number for each sitting and hides those numbers in the file, so a copy carries the numbers of everything it grew out of. Researchers have drawn family trees from them for years. When they're missing, it goes by the words and the dates.
+When the numbers are missing, because the file has been through a program like LibreOffice, it goes by the words and the dates instead, and says so when it isn't sure. Researchers have drawn family trees from Word's numbers for years, so that part isn't our idea. The stapler is.
 
-## Code decides, not the model
+## Who gets a say
 
-| | Who decides |
+| | |
 |---|---|
-| Which copy is the final, who grew out of whom, what was cut and what was lost | Code, by comparing the text. Try *Swap all the names round* on the page: it finds the same document |
-| What a guest says | **Every line is a real sentence from that document**, and the screen says which paragraph. The model is shown numbered sentences and answers with a number. It can't write a word |
-| What the host says | We wrote it. Code fills in the names, dates and counts |
-| What goes back in | You |
+| **Which copy is the final, who grew out of whom, what was cut, what was lost** | Code, by comparing the text. Names count for nothing: press *Swap all the names round* at the end of the show, and the same document wins |
+| **What a guest says** | The guest. **Every line is a real sentence from that document.** Gemini sees the sentences with numbers in front and answers with a number, so it can't write a word. The worst a cheeky file can do is talk it into a different one of its own lines |
+| **What Monty says** | We wrote it. Code fills in the names, dates and counts |
+| **What goes back in** | You |
 
 The parts worth reading: [`web/engine/family.js`](web/engine/family.js) (the tree, the final, cut or lost), [`web/engine/rescue.js`](web/engine/rescue.js) (tracked changes, with every other byte left alone) and [`lib/casting.mjs`](lib/casting.mjs) (all the model is allowed to do).
 
-## How often is it right?
+## How often is it wrong?
 
-To find out, we made up 300 folders whose whole history we knew. People add, cut, reword and move paragraphs, borrow from each other's copies, and open an old one last just to fix a typo. None of these 300 were used while building it.
+We made up 1,000 folders whose whole history we knew. People add, cut, reword and move paragraphs, borrow from each other's copies, make short versions, and open an old copy last just to fix a typo. The engine had never seen these 1,000 before we ran this.
 
-| | Files as Word leaves them | Hidden numbers gone, and some copies missing | Nothing but the text, not even dates |
-|---|---|---|---|
-| It found the final | 259 of 300 | 259 of 299 | 82 of 300 |
-| It found the final when it said it was sure | 116 of 116 | 119 of 121 | 1 of 1 |
-| Lost paragraphs it found, once it had the right final | 685 of 687 | 590 of 714 | 92 of 163 |
-| Paragraphs it offered back that really were lost | 685 of 687 | 590 of 598 | 92 of 131 |
+| | Every copy still there | Some copies missing | Some missing, and no hidden numbers | Nothing but the text, not even dates |
+|---|---|---|---|---|
+| Found the final | 927 of 998 | 882 of 993 | 891 of 993 | 226 of 998 |
+| Was right when it said it was sure | 400 of 401 | 351 of 356 | 413 of 433 | it was never sure |
+| Found the lost paragraphs, once it had the right final | 2,469 of 2,484 | 2,211 of 2,367 | 1,940 of 2,427 | 244 of 469 |
+| What it offered to put back really was lost | 2,469 of 2,472 | 2,211 of 2,222 | 1,940 of 1,959 | 244 of 346 |
 
-So it picks the wrong final about one time in seven, mostly when somebody's side copy has had far more written in it than the real one. It's only sure about four times in ten. The rest of the time the host says "I'll be honest. I'm not certain", and if it got it wrong you can tell it which copy it should have been. It then does the show again.
+So with some copies missing it picks the wrong final about one time in nine. Mostly it falls for an old copy that somebody opened again and changed a little, or for a side copy that has had far more work than the real one. It's only sure about four times in ten. The rest of the time Monty says "PROBABLY not", and you can tell him which copy it should have been. Then he does the show again.
 
-Run the same 300 yourself in a few seconds:
+Run the same 1,000 yourself, in about a minute:
 
 ```bash
-node test/engine-histories.mjs 7000000 300
+node test/engine-histories.mjs 20000000 1000
 ```
 
-## Why it lives on a Sprite
+## Why it needs its own computer
 
-- **It's asleep nearly all the time.** An automation wakes it, it looks, and it goes straight back to sleep.
-- **It remembers.** Every copy it has read, every show it has made and every answer you gave are on its own disk. Say no to a paragraph, and it won't make another show just to ask you again.
-- **There are no keys on it.** Box, Gemini and Deepgram are all reached through connectors.
-- **It has two addresses.** Anyone can open the public one, with a made-up wedding on it. Your own folder is on the other, which Fly.io only opens for you.
+The page can do the sums on files you drop on it. It can't do what the agent does, because it wasn't there on Monday.
 
-## What it can't tell you
+- **It remembers.** Every version it has read is on the Sprite's disk, so saving over somebody doesn't lose them. [A test](test/engine-demo.test.mjs) checks that the folder alone shows no sign of Nadia's paragraphs.
+- **It sleeps.** An automation wakes it every fifteen minutes. It looks in the folder, and if nobody has saved anything it goes straight back to sleep.
+- **It doesn't nag.** It only makes a show when the verdict changes, when somebody saves a newer copy that isn't the final, or when another paragraph gets lost. Say no to a paragraph once, and it won't make another show just to ask you again.
+- **There are no keys on it.** Box, Gemini and Deepgram are all reached through Fly.io's connectors.
+- **It has two addresses.** Anybody can open the public page, with the made-up wedding on it. Your own folder is on the other one, which Fly.io only opens for you.
 
-- It only reads `.docx`. It leaves pictures, comments, headers and footnotes exactly as they are in the final, but it doesn't compare them.
+## What it can't do
+
+- It only reads `.docx`. It leaves pictures, comments, headers and footnotes in the final exactly as they are, but it doesn't compare them.
+- It can't give back something it has never seen. If a paragraph was written and saved over between two looks, it's gone.
 - If somebody retyped a paragraph from scratch, it can look new.
-- The sentences the model chooses from go to Google's Gemini, and what's said goes to Deepgram to be spoken. If you put your own folder on the public page, neither happens: it's all worked out in your browser.
+- The sentences Gemini chooses from go to Google, and what's said goes to Deepgram to be spoken. If you put your own folder on the public page, neither happens: it's all worked out in your browser.
 
-## Try it without signing up for anything
+## Try it now, with no accounts
 
 Open [the page](https://DEMO-ADDRESS/#yours) and drop in your own Word files.
 
-Or run the whole thing with Node 22 or newer. This puts the wedding folder in a pretend Box, lets the agent look at it, and leaves both pages up at `localhost:8080` and `localhost:8081`:
+Or run the whole thing with Node 22 or newer. This plays the week before the wedding in a pretend Box, has the agent look in every evening, and leaves both pages up at `localhost:8080` and `localhost:8081`:
 
 ```bash
 npm run rehearse -- --stay
@@ -91,7 +99,7 @@ npm test
 
 There are no packages to install, here or anywhere else in the project.
 
-## Set it up for your own folder
+## Give it your own folder
 
 You need a Fly.io account, a Box folder with too many Word files in it, and keys for Google Gemini and Deepgram, which you can both start using for free. `ORG` is the name of your Fly.io organization.
 
@@ -138,16 +146,22 @@ You need a Fly.io account, a Box folder with too many Word files in it, and keys
      --exec --after sleep_if_woken --timeout 5m -- sudo /opt/show/bin/look
    ```
 
-## What's where
+To see it do the wedding, choose a new, empty Box folder on your desk and put the files in it a day at a time: `monday`, then `thursday`, then `saturday`. Let it look after each one.
+
+```bash
+sudo -u show /opt/show/bin/node /opt/show/tools/fill-box.mjs monday
+```
+
+## Backstage
 
 | | |
 |---|---|
-| `web/engine/` | reading Word files, the family tree, cut or lost, the jumper, the tracked changes, the running order. The same code runs on the Sprite and in your browser |
-| `web/` | the show and the public page |
+| `web/engine/` | reading Word files, the family tree, cut or lost, the knitting, the tracked changes, the running order. The same code runs on the Sprite and in your browser |
+| `web/` | the show, the sweater and the public page |
 | `lib/`, `bin/look` | the agent: Box, picking the lines, the voices, what it remembers |
 | `server.mjs`, `desk.mjs`, `desk/` | the public page and your private desk |
-| `demo/` | the made-up wedding speech and all nine copies of it |
-| `tools/` | the rehearsal, and the pretend Box it runs on |
+| `demo/` | the made-up wedding: what every copy says, the nine files in the folder, and the one somebody saved over |
+| `tools/` | the rehearsal and the pretend Box it runs on, and what puts the wedding into a real one |
 | `SPEC.md` | how the parts fit together |
 | `test/` | the tests |
 

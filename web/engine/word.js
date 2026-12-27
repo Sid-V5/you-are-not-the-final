@@ -96,10 +96,13 @@ function kindOf(pPr, styles) {
 const SKIP = new Set(['w:del', 'w:moveFrom', 'mc:Fallback', 'w:rt', 'w:pPr', 'w:rPr']);
 const SAME_AS = { 'w:tab': '\t', 'w:br': '\n', 'w:cr': '\n', 'w:noBreakHyphen': '-' };
 
+/** Is this one of Word's numbers for a sitting? Some programs write nothing but noughts. */
+const isNumber = (mark) => /^[0-9A-F]{8}$/i.test(mark) && Number.parseInt(mark, 16) > 0;
+
 /** Word numbers every sitting and writes the number on what was typed in it. This is the one most of a paragraph was typed in. */
 function writtenIn(bits) {
   const letters = new Map();
-  for (const { sat, text } of bits) if (sat) letters.set(sat, (letters.get(sat) ?? 0) + text.length);
+  for (const { sat, text } of bits) if (isNumber(sat)) letters.set(sat, (letters.get(sat) ?? 0) + text.length);
   return [...letters].sort((a, b) => b[1] - a[1])[0]?.[0].toUpperCase() ?? null;
 }
 
@@ -152,7 +155,7 @@ function readAbout(xml, folder) {
     by: read(core, 'cp:lastModifiedBy') ?? read(core, 'dc:creator'),
     saves: count(core, 'cp:revision'),
     minutes: count(app, 'TotalTime'),
-    marks: [...new Set([...every(settings.tree, 'w:rsid')].map(mark))].filter((one) => /^[0-9A-F]{8}$/.test(one)),
+    marks: [...new Set([...every(settings.tree, 'w:rsid')].map(mark))].filter(isNumber),
     root: mark([...every(settings.tree, 'w:rsidRoot')][0]) || null,
   };
 }

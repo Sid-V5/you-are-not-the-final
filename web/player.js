@@ -21,7 +21,11 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
     layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, show);
   }
 
-  $('#skip').onclick = () => stage.skip();
+  let hasty; // Skip was pressed before the show had started
+  $('#skip').onclick = () => {
+    hasty = true;
+    stage.skip();
+  };
   $('#sound').onclick = ({ currentTarget: button }) => {
     const on = button.getAttribute('aria-pressed') !== 'true';
     button.setAttribute('aria-pressed', on);
@@ -37,6 +41,7 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
     },
     frame: stage.frame,
     async play(show) {
+      hasty = false;
       sound.wake();
       put(show);
       $('.after').hidden = true;
@@ -46,6 +51,7 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
       $('#skip').focus({ preventScroll: true });
       await Promise.all([uncover(ZOOM), stage.open(ZOOM)]);
       stage.play(show);
+      if (hasty) stage.skip();
     },
   };
 }

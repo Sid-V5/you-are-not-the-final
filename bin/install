@@ -43,28 +43,17 @@ if [[ $node != "$to/bin/node" ]]; then
   fi
 fi
 
-name=$(hostname)
-api="https://api.sprites.dev/v1/sprites/$name"
-call="curl -X PUT -H \"Authorization: Bearer \$SPRITES_TOKEN\" -H 'Sprites-Api-Version: 2026-12-01' -H 'Content-Type: application/json'"
-
 cat <<NEXT
 
-Installed in $to. Now, from your own computer (not from here), with SPRITES_TOKEN set:
+Installed in $to. Next, in this same shell, start the public page and then your private desk:
 
-The public page, on port 8080:
-$call \\
-  $api/services/http \\
-  -d '{"process":{"argv":["sudo","$to/bin/start","server.mjs"]},"restart":"always","endpoint":{"port":8080,"protocol":"http"}}'
+  sprite-env service register http --port 8080 --protocol http -- sudo $to/bin/start server.mjs
+  sprite-env service register desk --port 8081 --protocol http -- sudo $to/bin/start desk.mjs
 
-Your private desk, on port 8081:
-$call \\
-  $api/services/desk \\
-  -d '{"process":{"argv":["sudo","$to/bin/start","desk.mjs"]},"restart":"always","endpoint":{"port":8081,"protocol":"http"}}'
+And from your own computer, have it look in the folder every quarter of an hour:
 
-A look every quarter of an hour, after which the Sprite goes back to sleep:
-$call \\
-  $api/automations/look \\
-  -d '{"when":{"type":"cron","expression":"*/15 * * * *","timezone":"Europe/London"},"action":{"type":"exec","argv":["sudo","$to/bin/look"],"timeout":300,"after":"sleep_if_woken"}}'
+  fly sprites automations create -o ORG $(hostname) look --cron '*/15 * * * *' \\
+    --exec --after sleep_if_woken --timeout 5m -- sudo $to/bin/look
 
-Then connect Box, Google Gemini and Deepgram to this Sprite, open your desk and choose a folder.
+Then open your desk and choose a folder.
 NEXT

@@ -2,7 +2,7 @@
 
 **In two sentences.** Your folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
-This file is the contract between the parts. If you need to change something here, change it here first and say so in your report.
+This file is the contract between the parts.
 
 ## Ground rules
 
@@ -15,7 +15,6 @@ This file is the contract between the parts. If you need to change something her
 - **Never pretend.** Anything recorded says when. Anything that ran against stand-ins for Fly.io, Box, Gemini or Deepgram is marked `"kind": "rehearsal"`, and the page says so. The demo folder is made up, and the page says that too.
 - Don't claim the method is new. Researchers have drawn family trees of Word files for years.
 - No keys in files, logs, episodes or errors. Never.
-- Never name an AI coding tool or model vendor's assistant in code, comments or docs.
 
 ## Words
 
@@ -97,11 +96,27 @@ The evidence as a jumper. `knit(family pieces) → { columns: n, rows: [{ id, st
 
 A paragraph goes in below the one it belongs after, but outside a table, box or frame that ends there. It looks like that paragraph, or like the nearest plain one if that is a heading or a list item, without bold, italic or underline. A `change` or `two takes` marks only the words that differ. If the final no longer says `was`, the new wording goes in underneath instead.
 
+A file it can't add to safely is refused with "It's saved in an unusual way, so nothing can be added to it."
+
 ### `script.js`
 The running order and every word the host says, written by us and filled with facts from the family.
 
 - `questionsFor({ family, strangers }) → [{ q, kind, asks, id }]`: what the host asks, and which copy has to answer.
 - `writeShow({ family, strangers, texts, lines, zone }) → [cue]`. `strangers` are `{ id, name, by }`. `texts` is `{ ID: [paragraph text] }` and includes the strangers. `lines` is `{ q: { id, n } }`: which of its own sentences each guest answers with. `zone` is the time zone for "1:47 in the morning".
+- `castShow({ family, strangers })`: who gets which chair. The star is the copy everybody would have picked: the one saved last, or else the one with the loudest name.
+- `tagsFor(copies, strangers)`: a short name for each copy, for its name tag.
+
+The order never changes. What isn't there is left out:
+
+1. Titles, the announcer, the host.
+2. The star. "Are you the final?"
+3. Another copy, and its twin if it has one.
+4. A stranger, who leaves by the hook.
+5. The copy with the lost paragraphs on its lap.
+6. The results, knitted. The star is NOT the final. If it still has something the final's own line cut, it reads it out. It faints.
+7. The spotlight finds the final in the back row. If `sure` is false, the host says so first.
+8. The final meets its lost paragraphs, and the stage waits while you decide.
+9. "Go home. Be one document." Credits.
 
 ### `lines.js`
 - `sentencesOf([paragraph text]) → [{ n, text, paragraph }]`
@@ -150,6 +165,8 @@ Every path hangs off `SHOW_ROOT` (default `/`) so tests can use a folder.
 
 `CUE` is a `say` cue's `n`. `files` says which copy on disk each text came from. `model` is `null` when a simple rule picked the lines.
 
+The one in `web/recorded/` also has `originals: { ID: "files/01.docx" }`, so that a visitor's browser can do the tracked changes and swap the names round itself. `speakHere: true` means there are no recorded voices, and the browser reads it out with one that lives on that computer.
+
 ## Cues
 
 The stage plays these in order. `say` cues have a `voice`.
@@ -175,6 +192,16 @@ A `say`, `caption` or `roll` may have `knit: { id?, columns? }`: the camera look
 
 ## The pages
 
+| In `web/` | |
+|---|---|
+| `stage.js` | `createStage(element, { onAsk, onEnd })` gives `pose(episode)`, `play(episode, { from })`, `skip()`, `stop()` and `leave()`. `from` starts part of the way in. "Skip" hurries everything but the question about your paragraphs |
+| `cast.js`, `set.js`, `jumper.js` | the drawings: people and furniture, the studio, the knitting |
+| `sound.js` | the band and the crowd, made on the spot, and the voices |
+| `player.js`, `ask.js`, `evidence.js` | what both pages share: the stage with its buttons, the card where you decide, the knitting laid flat to check |
+| `main.js`, `own.js` | the public page, and a visitor's own files |
+
+The pages allow no inline scripts or styles, and load nothing from anywhere else.
+
 **Public**, `server.mjs`, service `http`, port 8080. Serves `web/` and `GET /api/status` → `{ folder, copies: n, looked: ISO, next: ISO, diary: [last 20] }`. `web/recorded/` holds the demo episode as plain files, so the page also works with no server. Nothing a visitor drops on the page is sent anywhere.
 
 **Private**, `desk.mjs`, service `desk`, port 8081. Fly.io keeps this address private to you. The same stage, showing your own folder.
@@ -199,7 +226,7 @@ Every `POST` is sent as `Content-Type: application/json` (an empty body is fine)
 | Google Gemini | Points at lines, by number |
 | Deepgram | The voices |
 
-Same three helpers as our other entry: `lib/connectors.mjs`, `lib/think.mjs`, `lib/voice.mjs`.
+The helpers are `lib/connectors.mjs`, `lib/think.mjs` and `lib/voice.mjs`.
 
 ## The demo folder: `demo/`
 

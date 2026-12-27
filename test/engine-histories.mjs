@@ -27,10 +27,22 @@ function writer(random) {
   const nouns = Array.from({ length: 700 }, () => Array.from({ length: between(1, 3) }, () => pick(SOUNDS)).join(''));
   const word = () => (chance(0.45) ? SMALL[Math.min(upTo(SMALL.length), upTo(SMALL.length))] : pick(nouns));
   let next = 0;
-  const sentence = () => ({ n: next++, words: Array.from({ length: between(6, 18) }, word) });
+  const sentence = () => ({ n: next++, words: Array.from({ length: between(6, 18) }, word), sat: null });
   const paragraph = () => Array.from({ length: between(1, 5) }, sentence);
-  const reword = (sentences, share) => sentences.map((one) => ({ n: one.n, words: one.words.flatMap((w) => (chance(share) ? pick([[], [word()], [word()], [w, word()]]) : [w])) }));
+  const reword = (sentences, share) => sentences.map((one) => {
+    const words = one.words.flatMap((w) => (chance(share) ? pick([[], [word()], [word()], [w, word()]]) : [w]));
+    const kept = words.filter((w) => one.words.includes(w)).length;
+    return { n: one.n, words, sat: kept * 2 > words.length ? one.sat : null };
+  });
   return { sentence, paragraph, reword };
+}
+
+/** The sitting most of a paragraph was typed in. */
+function mostly(sentences) {
+  const words = {};
+  for (const { sat, words: { length } } of sentences) words[sat] = (words[sat] ?? 0) + length;
+  const [[sat]] = Object.entries(words).sort((a, b) => b[1] - a[1]);
+  return sat === 'none' ? null : sat;
 }
 
 const textOf = (sentences) => sentences.map(({ words }) => { const s = words.join(' '); return s.charAt(0).toUpperCase() + s.slice(1) + '.'; }).join(' ');
@@ -47,7 +59,9 @@ export function makeFamily(random, kind, prefix = 'f') {
     clock += between(1, 60) * 3600e3;
     const marks = [...(parent?.marks ?? [])];
     for (let i = between(1, 5); i > 0; i--) marks.push('00' + (number += between(1, 9999)).toString(16).toUpperCase().padStart(6, '0').slice(-6));
-    const copy = { id: `${prefix}${all.length}`, parent, role, paragraphs, marks: chance(0.06) ? [] : marks, saved: clock };
+    // What was typed since the last save gets the number of this one. Another program throws all the numbers away.
+    const copy = { id: `${prefix}${all.length}`, parent, role, marks: chance(0.06) ? [] : marks, saved: clock };
+    copy.paragraphs = paragraphs.map((p) => p.map((s) => ({ ...s, sat: copy.marks.length ? s.sat ?? copy.marks.at(-1) : 'none' })));
     all.push(copy);
     return copy;
   }
@@ -81,7 +95,8 @@ export function makeFamily(random, kind, prefix = 'f') {
     const p = edit(main, between(2, 6), anything);
     if (sides.length && chance(0.25)) { // somebody pastes a cousin's paragraph into the main line
       const news = pick(sides).paragraphs.filter((one) => !p.flat().some((s) => s.n === one[0].n));
-      if (news.length) p.splice(between(0, p.length), 0, chance(0.5) ? pick(news) : reword(pick(news), 0.15));
+      const typed = (sentences) => sentences.map((one) => ({ ...one, sat: null }));
+      if (news.length) p.splice(between(0, p.length), 0, typed(chance(0.5) ? pick(news) : reword(pick(news), 0.15)));
     }
     main = save(main, p, 'main');
   }
@@ -90,7 +105,7 @@ export function makeFamily(random, kind, prefix = 'f') {
     const old = pick(all.filter((one) => one !== final && one.role === 'main'));
     const p = edit(old, 1, [pick(['none', 'none', 'none', 'reword', 'grow'])]);
     const i = somewhere(p);
-    p[i] = p[i].map((s, n) => (n ? s : { n: s.n, words: s.words.with(0, 'typo') }));
+    p[i] = p[i].map((s, n) => (n ? s : { ...s, words: s.words.with(0, 'typo') }));
     save(old, p, 'late');
   }
   for (const one of all.filter(() => chance(0.08))) all.push({ ...one, id: `${one.id}twin`, twin: one });
@@ -98,7 +113,8 @@ export function makeFamily(random, kind, prefix = 'f') {
   let kept = all;
   if (kind.gaps) kept = all.filter((one) => one === final || one.twin || one.role !== 'main' || chance(0.75));
   const copies = kept.map((one) => ({
-    id: one.id, name: `${random.between(1, 1e6)}.docx`, paragraphs: one.paragraphs.map((p) => ({ text: textOf(p), heading: false })),
+    id: one.id, name: `${random.between(1, 1e6)}.docx`,
+    paragraphs: one.paragraphs.map((p) => ({ text: textOf(p), heading: false, sat: kind.marks ? mostly(p) : null })),
     saved: kind.saved ? new Date(one.saved).toISOString() : null, date: kind.dates ? new Date(one.saved).toISOString() : '2026-06-01T00:00:00Z',
     marks: kind.marks ? one.marks : [], by: null,
   }));

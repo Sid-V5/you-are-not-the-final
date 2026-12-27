@@ -7,20 +7,31 @@ import { knit, threadsOf } from './knit.js';
 const FEW = 6; // under six words is nothing
 const MOSTLY = 0.65; // reworded, but still mostly there
 
-/** Put `final` in to overrule us: that copy is then taken to be the final. */
+/**
+ * Put `final` in to overrule us: that copy is then taken to be the final.
+ *
+ * A copy with `gone` is a ghost: a version somebody saved over, that is no longer in the folder. It can't be the
+ * final, but it can still give back what only it had.
+ */
 export function familiesOf(copies, { final = null } = {}) {
   const book = notebook();
-  const all = copies.map((copy) => {
+  const everyone = copies.map((copy) => {
     const wordings = copy.paragraphs.map((one) => book.wording(one.text));
     const words = wordings.flatMap((one) => one.words);
-    return { copy, id: copy.id, wordings, distinct: new Set(wordings), words, runs: runSet(words), marks: new Set((copy.marks ?? []).filter((one) => !TEMPLATE.has(one))) };
+    const marks = new Set((copy.marks ?? []).filter((one) => !TEMPLATE.has(one)));
+    const sat = copy.paragraphs.map((one) => (marks.has(one.sat) ? one.sat : null));
+    return { copy, id: copy.id, wordings, distinct: new Set(wordings), words, runs: runSet(words), marks, sat };
   });
-  const groups = related(all);
+  // A ghost whose every word is still in the folder has nothing to say, and nor has a ghost with no living relatives.
+  const all = everyone.filter((one) => here(one) || !everyone.some((other) => here(other) && sameText(one, other)));
+  const groups = related(all).filter((group) => group.some(here));
   return {
     families: groups.filter((one) => one.length > 1).sort((a, b) => b.length - a.length || byAge(a[0], b[0])).map((one) => familyOf(one, book, final)),
     strangers: groups.filter((one) => one.length === 1).map(([one]) => one.id),
   };
 }
+
+const here = ({ copy }) => !copy.gone;
 
 // ---- 1. Who is related
 
@@ -51,6 +62,22 @@ const TEMPLATE = new Set(['00B47730', '00034616', '0006063C', '0015074B', '00296
 /** All of a's numbers are in b, so b has been through everything a has. If b has more, a is older. */
 const heldBy = (a, b) => a.marks.size > 0 && a.marks.size <= b.marks.size && [...a.marks].every((one) => b.marks.has(one));
 const outgrown = (a, b) => a.marks.size < b.marks.size && heldBy(a, b);
+
+/**
+ * Do two copies' numbers have anything to say about each other? They have to share some. And most of the text they share has to
+ * have numbers they share too, or somebody pasted it from one into the other, and then the numbers know nothing about it.
+ */
+function onTerms(a, b) {
+  if (![...a.marks].some((one) => b.marks.has(one))) return false;
+  const shared = a.wordings.map((one, at) => (one.words.length >= FEW && b.distinct.has(one) ? a.sat[at] : null)).filter(Boolean);
+  return shared.filter((one) => b.marks.has(one)).length * 2 >= shared.length;
+}
+
+/**
+ * Was paragraph `at` of copy `one` ever in the other copy? The number on it says when it was typed. A copy that has been through that
+ * sitting had it once, and one that hasn't never did. Gives null if there's no telling.
+ */
+const everHad = (other, one, at) => (one.sat[at] && onTerms(one, other) ? other.marks.has(one.sat[at]) : null);
 
 const time = (date) => Date.parse(date ?? '') || 0;
 const when = ({ copy }) => time(copy.saved ?? copy.date);
@@ -123,11 +150,31 @@ function growTree(order, book) {
       }
     }
     one.parent.kids.push(one);
+    // The nearest one here, but not what this grew out of: both came from something that's gone, and went their own ways.
+    one.apart = !nearest && one.marks.size > 0 && one.parent.marks.size > 0 && onTerms(one.parent, one);
+    if (one.apart) onlySince(one);
   });
 }
 
+/** Between two copies that went their own ways, only what each did since then counts as a change. */
+function onlySince(one) {
+  const { parent, change } = one;
+  const mine = (at) => everHad(parent, one, at) !== true, theirs = (at) => everHad(one, parent, at) !== true;
+  change.added = change.added.filter(mine);
+  change.cut = change.cut.filter((at) => !theirs(at));
+  change.wrote = writtenSince(one, parent);
+  change.dropped = change.cut.reduce((sum, at) => sum + parent.wordings[at].words.length, 0);
+  if (!parent.parent) parent.change.added = parent.wordings.flatMap((_, at) => (everHad(one, parent, at) === false ? [at] : []));
+}
+
+/** How many words of this copy were written after it and the other one went their own ways. */
+const writtenSince = (one, other) => one.wordings.reduce((sum, { words }, at) => sum + (everHad(other, one, at) === false ? words.length - covered(words, other.runs) : 0), 0);
+
 /** From the first copy to this one. */
 const lineTo = (one) => (one ? [...lineTo(one.parent), one] : []);
+
+/** The copies this one really grew out of, and itself. */
+const ancestry = (one) => (one.parent && !one.apart ? [...ancestry(one.parent), one] : [one]);
 
 // ---- 4. Which is the final
 
@@ -135,12 +182,19 @@ const BEATS = 3; // an older line wins if it has three times the words of any ne
 const CLEAR = 2; // the newest line only has to have twice the words of the others for us to be sure
 const LITTLE = 10; // words, about a sentence: less than this is a touch-up
 
+/** A ghost only leads somewhere if something still here grew out of it. */
+const leadsOn = (one) => here(one) || one.kids.some(leadsOn);
+
 /** Follows the longest line of writing below a copy to its end. */
 function longest(from) {
-  const lines = from.kids.map((kid) => {
-    const line = longest(kid);
-    return { ...line, wrote: line.wrote + kid.change.wrote, worked: line.worked + difference(kid.change) };
+  const kids = from.kids.filter(leadsOn), strays = kids.filter(({ apart }) => apart);
+  const own = Math.max(0, ...strays.map((kid) => writtenSince(from, kid)));
+  const lines = kids.map((kid) => {
+    const line = longest(kid), more = kid.apart ? 0 : own;
+    return { ...line, wrote: line.wrote + kid.change.wrote + more, worked: line.worked + difference(kid.change) + more };
   });
+  // If nothing here grew out of this copy, it's the end of a line itself.
+  if (here(from) && strays.length && strays.length === kids.length) lines.push({ end: from, wrote: own, worked: own, sure: true, rival: null, close: 0 });
   if (!lines.length) return { end: from, wrote: 0, worked: 0, sure: true, rival: null, close: 0 };
   lines.sort((a, b) => byAge(a.end, b.end));
 
@@ -161,7 +215,7 @@ function chooseFinal(order) {
   const { end, sure, rival } = longest(order[0]);
   const { change, parent } = end;
   // Somebody's short version may be the last one written and still not be the one that's meant.
-  const shortened = parent && change.dropped > parent.words.length / 3 && change.wrote < change.dropped / 4;
+  const shortened = parent && !end.apart && change.dropped > parent.words.length / 3 && change.wrote < change.dropped / 4;
   const guessed = lineTo(end).some((one) => one.parent && isGuess(one.parent, one));
   return { final: end, sure: sure && !shortened && !guessed, rival: rival ?? (shortened ? parent : null) };
 }
@@ -177,17 +231,18 @@ const mixedUp = (one, before, text, common) => covered(one.words, text.runs) - c
 
 function findLost(order, final, { threads, byRow }, book) {
   const { common } = book;
-  const line = lineTo(final).map((one) => one.row);
+  const line = ancestry(final).map((one) => one.row);
   const cells = (thread) => line.map((r) => thread.in[r]).filter(Boolean);
   const everSeen = { distinct: new Set(line.flatMap((r) => order[r].wordings)), runs: new Set(line.flatMap((r) => [...order[r].runs])) };
-  const ends = order.filter((one) => !one.twinOf && !one.kids.length && !line.includes(one.row)).sort(byAge).reverse();
+  const grewInto = (one) => one.kids.some((kid) => !kid.apart && (here(kid) || !here(one))); // a ghost takes nothing away from a copy that's still here
+  const ends = order.filter((one) => !one.twinOf && !grewInto(one) && !line.includes(one.row)).sort(byAge).reverse();
   const lost = new Map();
 
   for (const end of ends) {
-    const split = lineTo(end).filter((one) => line.includes(one.row)).at(-1);
+    const split = lineTo(end).filter((one) => line.includes(one.row)).at(-1); // none, if they came from something that's gone
     for (const thread of byRow[end.row]) {
       const { at, wording } = thread.in[end.row];
-      const now = thread.in[final.row], before = thread.in[split.row];
+      const now = thread.in[final.row], before = split && thread.in[split.row];
       if (lost.has(thread) || wording.words.length < FEW) continue;
       if (cells(thread).some((one) => one.wording === wording)) continue; // the final's own line had it, just like this
 
@@ -200,6 +255,8 @@ function findLost(order, final, { threads, byRow }, book) {
         if (mixedUp(wording, before.wording, final, common) || mixedUp(wording, now.wording, final, common) || mixedUp(now.wording, before.wording, split, common)) continue;
         lost.set(thread, { kind, was: now.wording.text, ...about, after: now.at - 1, at: now.at });
       } else if (!cells(thread).length && !isIn(wording, everSeen, book)) {
+        const had = everHad(final, end, at);
+        if (had || (had === null && !split)) continue; // it was there once, or there's no telling
         lost.set(thread, { kind: 'paragraph', ...about, after: placeFor(at, byRow[end.row], final) });
       }
     }
@@ -209,9 +266,12 @@ function findLost(order, final, { threads, byRow }, book) {
     .map(([thread, one]) => [thread, { key: keyOf(one.text), column: column(thread), ...one }]));
 }
 
+/** The first copy with this wording wrote it. We get it from one that's still here, if there is one. */
 function whoWrote(order, thread, wording) {
-  const [first, ...others] = order.filter((one) => thread.in[one.row]?.wording === wording);
-  return { from: first.id, alsoIn: others.map((one) => one.id), by: first.copy.by ?? null, saved: first.copy.saved ?? first.copy.date ?? null };
+  const holders = order.filter((one) => thread.in[one.row]?.wording === wording);
+  const { copy } = holders[0];
+  const from = holders.find(here) ?? holders[0];
+  return { from: from.id, alsoIn: holders.filter((one) => one !== from).map((one) => one.id), by: copy.by ?? null, saved: copy.saved ?? copy.date ?? null };
 }
 
 /** After the nearest paragraph above it that the final still has. */
@@ -222,15 +282,20 @@ function placeFor(at, threads, final) {
 }
 
 function findCut(order, final, threads, book) {
-  const line = lineTo(final);
+  const line = ancestry(final);
   const cut = new Map();
   for (const [column, thread] of threads.entries()) {
-    const last = line.findLastIndex((one) => thread.in[one.row]);
-    if (last < 0 || last === line.length - 1) continue;
-    const { wording } = thread.in[line[last].row];
+    const holders = order.filter((one) => thread.in[one.row]);
+    let last = line.findLast((one) => holders.includes(one)), by = line[line.indexOf(last) + 1];
+    if (!last) { // the copy that had it is gone, but the number on it says the final's line did have it
+      const had = (one) => holders.findLast((other) => everHad(one, other, thread.in[other.row].at));
+      by = line.find(had);
+      last = by && had(by);
+    }
+    if (!by) continue;
+    const { wording } = thread.in[last.row];
     if (wording.words.length < FEW || isIn(wording, final, book)) continue;
-    const stillIn = order.filter((one) => thread.in[one.row]).map((one) => one.id);
-    cut.set(thread, { key: keyOf(wording.text), column, text: wording.text, by: line[last + 1].id, stillIn });
+    cut.set(thread, { key: keyOf(wording.text), column, text: wording.text, by: by.id, stillIn: holders.map((one) => one.id) });
   }
   return cut;
 }
@@ -246,22 +311,23 @@ function familyOf(group, book, overruled) {
   const jumper = threadsOf(order.map(({ wordings, parent, change }) => ({ wordings, parent: parent?.row, was: change.was })), book);
   const lost = findLost(order, final, jumper, book);
   const cut = findCut(order, final, jumper.threads, book);
+  const present = order.filter(here);
   const steps = ({ change }) => change.added.length + change.cut.length + change.changed.length;
   const total = (list) => list.reduce((sum, one) => sum + steps(one), 0);
 
   return {
     copies: order.map(({ id, copy, words, twinOf }) => ({
       id, name: copy.name, saved: copy.saved ?? copy.date ?? null, by: copy.by ?? null, saves: copy.saves ?? null, minutes: copy.minutes ?? null,
-      words: words.length, paragraphs: copy.paragraphs.length, loud: loudness(copy.name), twinOf: twinOf?.id ?? null,
+      words: words.length, paragraphs: copy.paragraphs.length, loud: loudness(copy.name), twinOf: twinOf?.id ?? null, gone: copy.gone ?? null,
     })),
     tree: order.map((one) => ({
       id: one.id, from: one.parent?.id ?? null, added: one.change.added.length, cut: one.change.cut.length, changed: one.change.changed.length,
-      wrote: one.change.wrote, why: one.parent ? why(one.parent, one) : why(one, order[1]),
+      wrote: one.change.wrote, why: one.parent ? why(one.parent, one) : why(one, order[1]), ...(one.apart && { apart: true }),
     })),
     final: final.id, sure, rival: rival?.id ?? null,
-    newest: [...order].sort(byAge).at(-1).id,
-    loudest: order.reduce((a, b) => (loudness(b.copy.name) >= loudness(a.copy.name) ? b : a)).id,
-    carries: Object.fromEntries(order.map((one) => [one.id, total(lineTo(one))])), changes: total(order),
+    newest: [...present].sort(byAge).at(-1).id,
+    loudest: present.reduce((a, b) => (loudness(b.copy.name) >= loudness(a.copy.name) ? b : a)).id,
+    carries: Object.fromEntries(order.map((one) => [one.id, total(ancestry(one))])), changes: total(order),
     lost: [...lost.values()], cut: [...cut.values()],
     knit: knit(order.map((one) => one.id), jumper.threads, (thread) => lost.get(thread)?.kind === 'paragraph', (thread) => cut.has(thread)),
   };

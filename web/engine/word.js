@@ -13,7 +13,7 @@ export async function readWord(bytes) {
   try {
     const { source, body, styles, about } = await openWord(bytes);
     return {
-      paragraphs: paragraphsOf(source, body, styles).map(({ text, heading }) => ({ text, heading })),
+      paragraphs: paragraphsOf(source, body, styles).map(({ text, heading, bits }) => ({ text, heading, sat: writtenIn(bits) })),
       ...about,
     };
   } catch (error) {
@@ -96,12 +96,19 @@ function kindOf(pPr, styles) {
 const SKIP = new Set(['w:del', 'w:moveFrom', 'mc:Fallback', 'w:rt', 'w:pPr', 'w:rPr']);
 const SAME_AS = { 'w:tab': '\t', 'w:br': '\n', 'w:cr': '\n', 'w:noBreakHyphen': '-' };
 
+/** Word numbers every sitting and writes the number on what was typed in it. This is the one most of a paragraph was typed in. */
+function writtenIn(bits) {
+  const letters = new Map();
+  for (const { sat, text } of bits) if (sat) letters.set(sat, (letters.get(sat) ?? 0) + text.length);
+  return [...letters].sort((a, b) => b[1] - a[1])[0]?.[0].toUpperCase() ?? null;
+}
+
 /** Every paragraph with something in it, in reading order, with the elements it came from. */
 export function paragraphsOf(source, body, styles) {
   const found = [];
   let waiting = null; // a paragraph whose end was deleted runs on into the next one
 
-  function walk(node, paragraph) {
+  function walk(node, paragraph, sat = null) {
     for (const one of node.kids) {
       if (SKIP.has(one.name)) continue;
       if (one.name === 'w:p') {
@@ -111,15 +118,15 @@ export function paragraphsOf(source, body, styles) {
         Object.assign(mine, { node: one, pPr, ...kindOf(pPr, styles) });
         const place = found.push(mine) - 1;
         if (place >= MOST_PARAGRAPHS) throw reason("It's far too big.");
-        walk(one, mine);
+        walk(one, mine, attribute(one, 'rsidRDefault'));
         if (kid(kid(pPr, 'w:rPr'), 'w:del')) waiting = found.splice(place, 1)[0];
       } else {
         const text = one.name === 'w:t' || one.name === 'm:t' ? inside(source, one) : SAME_AS[one.name];
         if (paragraph && text) {
-          paragraph.bits.push({ node: one, from: paragraph.text.length, text });
+          paragraph.bits.push({ node: one, from: paragraph.text.length, text, sat });
           paragraph.text += text;
         }
-        walk(one, paragraph);
+        walk(one, paragraph, (one.name === 'w:r' && attribute(one, 'rsidR')) || sat);
       }
     }
   }

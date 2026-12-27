@@ -100,3 +100,89 @@ test('forty copies of a 1,500 paragraph document take a few seconds', () => {
   const seconds = (performance.now() - start) / 1000;
   assert.ok(seconds < 15, `${seconds.toFixed(1)} seconds`); // about 3 on a quiet machine
 });
+
+// ---- versions somebody saved over
+
+const sat = (...numbers) => ({ marks: numbers.map((n) => `00${String(n).repeat(6)}`) }); // the sittings a file remembers
+const HERS = ['The landlord came on Monday while you were out, and he has promised us a new boiler in writing.', 'I did not like to say so in front of the others, but he was very nearly charming.'];
+
+test('a file that was saved over gives back what only the old version had', () => {
+  const ghost = copy('ghost', '2026-01-02T10:00:00Z', [...PARAGRAPHS, ...HERS], { ...sat(1, 2), gone: true, by: 'Nadia' });
+  const now = copy('now', '2026-01-03T10:00:00Z', [...PARAGRAPHS, 'The bins are Tuesday.'], sat(1, 3));
+  const { families: [family], strangers } = familiesOf([copy('first', '2026-01-01T10:00:00Z', PARAGRAPHS, sat(1)), ghost, now]);
+  assert.deepEqual([family.final, family.newest, family.loudest, strangers], ['now', 'now', 'now', []]);
+  assert.deepEqual(family.lost.map(({ text, from, by }) => [text, from, by]), HERS.map((text) => [text, 'ghost', 'Nadia']));
+  assert.deepEqual(family.copies.filter(({ gone }) => gone).map(({ id }) => id), ['ghost']);
+});
+
+test('the only file in the folder can be missing something too', () => {
+  const ghost = copy('ghost', '2026-01-02T10:00:00Z', [...PARAGRAPHS, ...HERS], { ...sat(1, 2), gone: true });
+  const { families: [family] } = familiesOf([copy('now', '2026-01-01T10:00:00Z', PARAGRAPHS, sat(1)), ghost]);
+  assert.equal(family.final, 'now', 'however much was written in it, a ghost is never the final');
+  assert.equal(family.lost.length, 2);
+});
+
+test('what the file itself took out later is cut, not lost', () => {
+  const ghost = copy('ghost', '2026-01-02T10:00:00Z', [...PARAGRAPHS, ...HERS], { ...sat(1, 2), gone: true });
+  const { families: [family] } = familiesOf([copy('first', '2026-01-01T10:00:00Z', PARAGRAPHS, sat(1)), ghost, copy('now', '2026-01-03T10:00:00Z', [...PARAGRAPHS, HERS[0]], sat(1, 2, 3))]);
+  assert.deepEqual([family.lost, family.cut.map(({ text }) => text)], [[], [HERS[1]]]);
+});
+
+test('a copy that is still here is asked before a ghost', () => {
+  const list = [
+    copy('first', '2026-01-01T10:00:00Z', PARAGRAPHS, sat(1)),
+    copy('ghost', '2026-01-02T10:00:00Z', [...PARAGRAPHS, HERS[0]], { ...sat(1, 2), gone: true, by: 'Nadia' }),
+    copy('side', '2026-01-03T10:00:00Z', [...PARAGRAPHS, HERS[0], HERS[1]], { ...sat(1, 2, 3), by: 'Sam' }),
+    copy('later ghost', '2026-01-04T10:00:00Z', PARAGRAPHS, { ...sat(1, 2, 3, 4), gone: true }), // threw it all out, and was saved over
+    copy('end', '2026-01-05T10:00:00Z', [...PARAGRAPHS, ...Array.from({ length: 5 }, (_, i) => `Reason number ${i} for a new boiler is that the old one frightens the cat on floor ${i}.`)], sat(1, 5)),
+  ];
+  const { families: [family] } = familiesOf(list);
+  assert.equal(family.final, 'end');
+  assert.deepEqual(family.lost.map(({ text, from, by }) => [text, from, by]), [[HERS[0], 'side', 'Nadia'], [HERS[1], 'side', 'Sam']]);
+});
+
+test('a ghost with nothing to say is not mentioned', () => {
+  const ghost = copy('ghost', '2026-01-02T10:00:00Z', PARAGRAPHS, { gone: true });
+  assert.deepEqual(familiesOf([copy('now', '2026-01-03T10:00:00Z', PARAGRAPHS), ghost]), { families: [], strangers: ['now'] });
+  assert.deepEqual(familiesOf([ghost]), { families: [], strangers: [] });
+});
+
+// ---- the version they both came from is gone
+
+const typed = (id, saved, paragraphs, marks) => ({ ...copy(id, saved, paragraphs.map(([text]) => text), { marks: marks.map((n) => `00${String(n).repeat(6)}`) }),
+  paragraphs: paragraphs.map(([text, n]) => ({ text, heading: false, sat: n && `00${String(n).repeat(6)}` })) });
+const both = PARAGRAPHS.map((text) => [text, 1]);
+const REASONS = Array.from({ length: 4 }, (_, i) => `Reason number ${i} for a new boiler is that the old one frightens the cat on floor ${i}.`);
+
+test('two copies of something that is gone: what the other never had is lost, and what it once had was cut', () => {
+  const hers = typed('hers', '2026-01-02T10:00:00Z', [...both, [HERS[0], 2]], [1, 2]);
+  const his = typed('his', '2026-01-03T10:00:00Z', [...both.slice(1), ...REASONS.map((text) => [text, 3])], [1, 3]);
+  const { families: [family] } = familiesOf([hers, his]);
+  assert.equal(family.final, 'his');
+  assert.deepEqual(family.lost.map(({ text, from }) => [text, from]), [[HERS[0], 'hers']], 'he never saw it');
+  assert.deepEqual(family.cut.map(({ text, by }) => [text, by]), [[PARAGRAPHS[0], 'his']], 'he took it out');
+  assert.equal(family.tree.find(({ id }) => id === 'his').apart, true);
+});
+
+test('an old copy opened last does not win, even when the one it came from is gone', () => {
+  const real = typed('real', '2026-01-02T10:00:00Z', [...both, ...REASONS.map((text) => [text, 2])], [1, 2]);
+  const trap = typed('trap', '2026-01-03T10:00:00Z', [...both.slice(0, 4), [PARAGRAPHS[4].replace('visit', 'vist'), 1]], [1, 3]);
+  const { families: [family] } = familiesOf([trap, real]);
+  assert.deepEqual([family.final, family.sure, family.newest, family.cut], ['real', true, 'trap', []]);
+  assert.equal(family.carries.real, 4, 'four paragraphs since they went their own ways');
+});
+
+test('numbers say nothing about text that was pasted over', () => {
+  const old = typed('old', '2026-01-02T10:00:00Z', [...both, [HERS[0], 2]], [1, 2]);
+  const pasted = typed('pasted', '2026-01-03T10:00:00Z', PARAGRAPHS.map((text) => [text, 3]), [9, 3]);
+  const marked = { ...old, marks: [...old.marks, '00999999'] }; // both were made from the same letterhead
+  assert.deepEqual(familiesOf([marked, pasted]).families[0].lost, []);
+});
+
+test('a paragraph the final has been through is not offered back, whatever the tree looks like', () => {
+  const first = typed('first', '2026-01-01T10:00:00Z', both, [1]);
+  const side = typed('side', '2026-01-03T10:00:00Z', [...both, [HERS[0], 2], [HERS[1], 4]], [1, 2, 4]);
+  const end = typed('end', '2026-01-04T10:00:00Z', [...both, ...REASONS.map((text) => [text, 3])], [1, 2, 3]);
+  const { families: [family] } = familiesOf([first, side, end]);
+  assert.deepEqual([family.final, family.lost.map(({ text }) => text), family.cut.map(({ text, by }) => [text, by])], ['end', [HERS[1]], [[HERS[0], 'end']]]);
+});

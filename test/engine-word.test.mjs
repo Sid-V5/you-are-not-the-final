@@ -18,18 +18,29 @@ test('a zip comes back as it went in', async () => {
 test('what a file says about itself', async () => {
   const word = await readWord(await docx(p('Hello')));
   assert.deepEqual(word, {
-    paragraphs: [{ text: 'Hello', heading: false }], saved: '2026-05-21T00:47:00Z', born: '2026-05-03T20:14:00Z',
+    paragraphs: [{ text: 'Hello', heading: false, sat: null }], saved: '2026-05-21T00:47:00Z', born: '2026-05-03T20:14:00Z',
     by: 'Tom', saves: 14, minutes: 95, marks: ['00123456'], root: '00123456',
   });
   const bare = await readWord(await docx(p('Hello'), { 'docProps/core.xml': null, 'docProps/app.xml': null, 'word/settings.xml': null, 'word/styles.xml': null }));
-  assert.deepEqual(bare, { paragraphs: [{ text: 'Hello', heading: false }], saved: null, born: null, by: null, saves: null, minutes: null, marks: [], root: null });
+  assert.deepEqual(bare, { paragraphs: [{ text: 'Hello', heading: false, sat: null }], saved: null, born: null, by: null, saves: null, minutes: null, marks: [], root: null });
 });
 
 test('headings are known by what their style is based on, in any language', async () => {
   const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:styleId="berschrift1"><w:name w:val="heading 1"/></w:style>'
     + '<w:style w:styleId="Mine"><w:name w:val="Mine"/><w:basedOn w:val="berschrift1"/></w:style><w:style w:styleId="Verzeichnis1"><w:name w:val="toc 1"/></w:style></w:styles>';
   const word = await readWord(await docx(p('Contents line', '<w:pStyle w:val="Verzeichnis1"/>') + p('A heading', '<w:pStyle w:val="Mine"/>') + p('Not one'), { 'word/styles.xml': styles }));
-  assert.deepEqual(word.paragraphs, [{ text: 'A heading', heading: true }, { text: 'Not one', heading: false }]);
+  assert.deepEqual(word.paragraphs.map(({ text, heading }) => [text, heading]), [['A heading', true], ['Not one', false]]);
+});
+
+test('which sitting most of a paragraph was typed in', async () => {
+  const run = (text, number) => `<w:r${number ? ` w:rsidR="${number}"` : ''}><w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const { paragraphs } = await readWord(await docx([
+    `<w:p w:rsidR="00AAAAAA" w:rsidRDefault="00bbbbbb">${run('The number on a paragraph is for its end, and the other one is for its text.')}</w:p>`,
+    `<w:p w:rsidR="00AAAAAA" w:rsidRDefault="00BBBBBB">${run('Most of this is old, ')}${run('but not this', '00CCCCCC')}${run(' and it stays old.')}</w:p>`,
+    `<w:p w:rsidR="00AAAAAA" w:rsidRDefault="00BBBBBB">${run('Old. ')}${run('Nearly all of it was typed later.', '00CCCCCC')}</w:p>`,
+    `<w:p>${run('Nobody knows.')}</w:p>`,
+  ].join('')));
+  assert.deepEqual(paragraphs.map(({ sat }) => sat), ['00BBBBBB', '00BBBBBB', '00CCCCCC', null]);
 });
 
 test('tracked changes, tables, text boxes, fields and odd characters', async () => {

@@ -25,12 +25,12 @@ export const engine = {
   rescue: existsSync(rescuer) ? (await import(rescuer.href)).rescue : standInRescue,
 };
 
-/** A real Word file with these paragraphs, saved by somebody on a day in May. */
-export async function docx(texts, { by = 'Sam', day = 1, saves = day } = {}) {
+/** A real Word file with these paragraphs, saved by somebody on a day in May. `sat` numbers the sittings it has been through. */
+export async function docx(texts, { by = 'Sam', day = 1, saves = day, sat } = {}) {
   const saved = `2026-05-${String(day).padStart(2, '0')}T10:00:00Z`;
-  const sessions = [`00${sha1(`${by} ${day} ${texts.join()}`).slice(0, 6).toUpperCase()}`];
+  const sessions = sat?.map((n) => `00${String(n).repeat(6).slice(0, 6)}`) ?? [`00${sha1(`${by} ${day} ${texts.join()}`).slice(0, 6).toUpperCase()}`];
   return Buffer.from(await wordFile({
-    paragraphs: texts.map((text) => ({ text, session: sessions[0] })),
+    paragraphs: texts.map((text) => ({ text, session: BASE.includes(text) ? sessions[0] : sessions.at(-1) })),
     sessions, by, saved, born: '2026-05-01T09:00:00Z', saves, minutes: day * 10,
   }));
 }

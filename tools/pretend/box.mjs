@@ -6,10 +6,11 @@ const sha1 = (bytes) => createHash('sha1').update(bytes).digest('hex');
 const json = (status, value) => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
 const no = (status, code, more) => json(status, { type: 'error', status, code, ...more });
 
-export function createPretendBox() {
+/** `keeps`: does this account keep older versions? The paid ones do. */
+export function createPretendBox({ keeps = false } = {}) {
   const folders = new Map([['0', { id: '0', name: 'All Files', parent: null }]]);
   const files = new Map();
-  const downloads = new Map(); // ticket → file id
+  const downloads = new Map(); // ticket → the bytes
   let next = 1000;
 
   const childrenOf = (folder) => [
@@ -21,7 +22,7 @@ export function createPretendBox() {
     ? { type: 'folder', id: entry.id, name: entry.name }
     : {
       type: 'file', id: entry.id, name: entry.name, size: entry.bytes.length, sha1: entry.sha1,
-      etag: String(entry.versions.length), modified_at: entry.modified_at, content_modified_at: entry.content_modified_at,
+      etag: String(entry.versions.length - 1), modified_at: entry.modified_at, content_modified_at: entry.content_modified_at,
     });
 
   const named = (folder, name) => childrenOf(folder).find((one) => one.name.toLowerCase() === name.toLowerCase());
@@ -31,7 +32,7 @@ export function createPretendBox() {
     file.sha1 = sha1(file.bytes);
     file.modified_at = new Date().toISOString();
     file.content_modified_at = modified ?? file.modified_at;
-    file.versions.push(file.bytes);
+    file.versions.push({ id: String(next++), sha1: file.sha1, name: file.name, bytes: file.bytes, created_at: file.modified_at, trashed_at: null });
     return file;
   }
 
@@ -64,7 +65,7 @@ export function createPretendBox() {
       if (clash) return no(409, 'item_name_in_use', { context_info: { conflicts: view(clash) } });
       file = { id: String(next++), name: attributes.name, parent: folder, versions: [] };
       files.set(file.id, file);
-    } else if (request.headers['if-match'] && request.headers['if-match'] !== String(file.versions.length)) {
+    } else if (request.headers['if-match'] && request.headers['if-match'] !== String(file.versions.length - 1)) {
       return no(412, 'precondition_failed');
     }
     save(file, bytes);
@@ -84,10 +85,19 @@ export function createPretendBox() {
       return json(200, { total_count: all.length, offset, entries: all.slice(offset, offset + limit) });
     }
     if (route === 'GET /2.0/files/:id') return files.has(id) ? json(200, view(files.get(id))) : no(404, 'not_found');
+    if (route === 'GET /2.0/files/:id/versions') {
+      if (!files.has(id)) return no(404, 'not_found');
+      // All but the one that's there now, and the newest first.
+      const entries = keeps ? files.get(id).versions.slice(0, -1).reverse().map(({ bytes, ...one }) => ({ type: 'file_version', ...one, size: bytes.length })) : [];
+      return json(200, { total_count: entries.length, entries });
+    }
     if (route === 'GET /2.0/files/:id/content') {
       if (!files.has(id)) return no(404, 'not_found');
+      const version = url.searchParams.get('version');
+      const wanted = version ? keeps && files.get(id).versions.find((one) => one.id === version) : files.get(id);
+      if (!wanted) return no(404, 'not_found');
       const ticket = randomBytes(12).toString('hex');
-      downloads.set(ticket, id);
+      downloads.set(ticket, wanted.bytes);
       return { status: 302, headers: { location: `${request.origin}/dl/${ticket}` }, body: '' };
     }
     if (route === 'POST /upload/files/content') return upload(request);
@@ -98,9 +108,9 @@ export function createPretendBox() {
   /** The other address a download comes from. Anything that belongs to the gateway is turned away. */
   function download(ticket, headers) {
     if (headers.authorization || headers.cookie) return no(400, 'extra_headers');
-    const file = files.get(downloads.get(ticket));
-    if (!file) return no(404, 'not_found');
-    return { status: 200, headers: { 'content-type': 'application/octet-stream' }, body: file.bytes };
+    const bytes = downloads.get(ticket);
+    if (!bytes) return no(404, 'not_found');
+    return { status: 200, headers: { 'content-type': 'application/octet-stream' }, body: bytes };
   }
 
   return {

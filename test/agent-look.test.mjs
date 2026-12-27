@@ -316,7 +316,8 @@ test('a paragraph said to be in the final already gets a warning, and is still t
 
 test('only a show made against the real services is called real', async (t) => {
   const h = await home(t, await notice());
-  const real = { list: h.kit.box.list, read: h.kit.box.read };
+  const { list, read, versions } = h.kit.box;
+  const real = { list, read, versions };
   await h.look({ box: real, think: null, voice: null, pretend: false });
   assert.equal((await h.episode(1)).kind, 'real');
 

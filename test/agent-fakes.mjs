@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { connect, look, overrule, putBack } from '../lib/agent.mjs';
 import { paths as diskPaths, readDiary, readEpisode, sha1, writeJson } from '../lib/store.mjs';
 import { wordFile } from '../tools/make-demo.mjs';
+import { createPretendBox } from '../tools/pretend/box.mjs';
 import { startPretend } from '../tools/pretend/gateway.mjs';
 import * as family from '../web/engine/family.js';
 import * as lines from '../web/engine/lines.js';
@@ -59,9 +60,9 @@ export async function notice() {
   };
 }
 
-/** A pretend Box holding `files`, a disk in a temporary folder, and the agent connected to both. */
-export async function home(t, files = {}, { connected } = {}) {
-  const pretend = await startPretend();
+/** A pretend Box holding `files`, a disk in a temporary folder, and the agent connected to both. `keeps`: Box keeps older versions. */
+export async function home(t, files = {}, { connected, keeps } = {}) {
+  const pretend = await startPretend({ box: createPretendBox({ keeps }) });
   const root = await mkdtemp(join(tmpdir(), 'show-'));
   t.after(async () => {
     await pretend.stop();

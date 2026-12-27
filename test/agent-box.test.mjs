@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { createBox, WORD_TYPE } from '../lib/box.mjs';
 import { find, readList } from '../lib/connectors.mjs';
 import { createVoice } from '../lib/voice.mjs';
+import { createPretendBox } from '../tools/pretend/box.mjs';
 import { startPretend } from '../tools/pretend/gateway.mjs';
 
 async function pretendBox(t, headers) {
@@ -71,6 +72,24 @@ test('the gateway list is read, and a gateway that is not there is only "none"',
   assert.deepEqual(readList(null), []);
   assert.deepEqual(readList({ connections: 'x', restricted: [null] }), []);
   assert.equal(readList({ connections: [{ provider: 'box', id: 'c1' }] }, 'http://g')[0].base, 'http://g/box/c1');
+});
+
+test('older versions: the newest first, without the one that is there now, and only if the account keeps them', async (t) => {
+  for (const keeps of [true, false]) {
+    const pretend = await startPretend({ box: createPretendBox({ keeps }) });
+    t.after(() => pretend.stop());
+    const box = createBox({ base: (await find('box', { gateway: pretend.url })).base, backoff: 1 });
+    const folder = pretend.box.addFolder('F');
+    for (const text of ['one', 'two', 'three']) pretend.box.put(folder, 'a.docx', Buffer.from(text));
+    const { id } = pretend.box.find(folder, 'a.docx');
+    const older = await box.versions(id);
+    assert.deepEqual(await Promise.all(older.map(async (one) => String(await box.read(id, 100, one.id)))), keeps ? ['two', 'one'] : []);
+    assert.equal(String(await box.read(id)), 'three');
+    pretend.trouble = () => 403;
+    assert.deepEqual(await box.versions(id), [], 'not let near them');
+    pretend.trouble = () => 500;
+    await assert.rejects(box.versions(id), (error) => error.status === 500);
+  }
 });
 
 test('a voice service that sends no sound is not believed', async (t) => {

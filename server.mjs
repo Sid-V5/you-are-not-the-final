@@ -137,8 +137,8 @@ export function makeServer(handle) {
 }
 
 /** Only these parts of a diary entry are shown to strangers. All of them are words written by us. */
-const inPublic = ({ at, did, number, files, count, times, over, note, why, missing }) => ({
-  at, did, number, files, count, times, over, note, why, missing,
+const inPublic = ({ at, did, number, files, count, times, took, over, note, why, missing }) => ({
+  at, did, number, files, count, times, took, over, note, why, missing,
 });
 
 /** What anyone may know: when it last looked, and what it did. No names of files or folders. */

@@ -42,7 +42,6 @@ const SOUNDS_LIKE = {
   claim: /\b(best|everyone|always|clearly|certain|of course|yes|proud|successful|important|invitation|says so|I am|I'm)\b/gi,
   twin: /\b(apart|same|both|nobody|never|again|similar|copy|identical|duplicate|sorry)\b/gi,
   children: /\b(tell|told|anyone|anybody|nobody|knew|know|never|secret|found|remember|put this)\b/gi,
-  stranger: /\b(due|balance|invoice|please|contract|regards|total|payment|terms|responsib\w+)\b/gi,
   not: /\b(not|never|fine|police|wrong|sorry|unfortunately|however|despite|reject\w*|fail\w*|understanding)\b/gi,
   found: /\b(told|keep|short|quiet|hello|brief\w*|small|limited|nobody|asked)\b/gi,
   feel: /\b(cry\w*|tears|love\w*|heart|sorry|thank\w*|happy|grateful|moved|lighting)\b/gi,

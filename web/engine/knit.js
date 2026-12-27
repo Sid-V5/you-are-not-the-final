@@ -1,5 +1,5 @@
 // Lines up every copy's paragraphs, so that each one can be followed from copy to copy like a thread.
-// The family's lost and cut paragraphs are read off this, and the show draws it as a jumper.
+// The family's lost and cut paragraphs are read off this, and the show draws it as a sweater.
 
 /**
  * One thread per paragraph, in reading order. `thread.in[r]` is where the paragraph is in row r: { at, wording }.
@@ -36,7 +36,7 @@ export function threadsOf(rows, { alike, relatives }) {
 }
 
 /**
- * The jumper: a row for each copy and a column for each paragraph. A stitch's colour is the number of the row
+ * The sweater: a row for each copy and a column for each paragraph. A stitch's colour is the number of the row
  * where that wording first appeared, and null is a hole. `at` is the number of the paragraph behind each stitch.
  */
 export function knit(ids, threads, isLost, isCut) {

@@ -271,7 +271,7 @@ function whoWrote(order, thread, wording) {
   const holders = order.filter((one) => thread.in[one.row]?.wording === wording);
   const { copy } = holders[0];
   const from = holders.find(here) ?? holders[0];
-  return { from: from.id, alsoIn: holders.filter((one) => one !== from).map((one) => one.id), by: copy.by ?? null, saved: copy.saved ?? copy.date ?? null };
+  return { from: from.id, ...(from.copy.gone && { gone: true }), alsoIn: holders.filter((one) => one !== from).map((one) => one.id), by: copy.by ?? null, saved: copy.saved ?? copy.date ?? null };
 }
 
 /** After the nearest paragraph above it that the final still has. */
@@ -308,9 +308,9 @@ function familyOf(group, book, overruled) {
   const chosen = order.find((one) => one.id === overruled);
   const { final, sure, rival } = chosen ? { final: chosen, sure: true, rival: null } : chooseFinal(order);
 
-  const jumper = threadsOf(order.map(({ wordings, parent, change }) => ({ wordings, parent: parent?.row, was: change.was })), book);
-  const lost = findLost(order, final, jumper, book);
-  const cut = findCut(order, final, jumper.threads, book);
+  const threaded = threadsOf(order.map(({ wordings, parent, change }) => ({ wordings, parent: parent?.row, was: change.was })), book);
+  const lost = findLost(order, final, threaded, book);
+  const cut = findCut(order, final, threaded.threads, book);
   const present = order.filter(here);
   const steps = ({ change }) => change.added.length + change.cut.length + change.changed.length;
   const total = (list) => list.reduce((sum, one) => sum + steps(one), 0);
@@ -329,7 +329,7 @@ function familyOf(group, book, overruled) {
     loudest: present.reduce((a, b) => (loudness(b.copy.name) >= loudness(a.copy.name) ? b : a)).id,
     carries: Object.fromEntries(order.map((one) => [one.id, total(ancestry(one))])), changes: total(order),
     lost: [...lost.values()], cut: [...cut.values()],
-    knit: knit(order.map((one) => one.id), jumper.threads, (thread) => lost.get(thread)?.kind === 'paragraph', (thread) => cut.has(thread)),
+    knit: knit(order.map((one) => one.id), threaded.threads, (thread) => lost.get(thread)?.kind === 'paragraph', (thread) => cut.has(thread)),
   };
 }
 

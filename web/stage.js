@@ -27,7 +27,7 @@ const SHOTS = {
   host: [92, 232, 400, 390],
   guests: [510, 236, 1010, 470],
   evidence: [508, 26, 900, 500],
-  word: [690, 66, 640, 420],
+  word: [690, 20, 640, 440],
   folder: Object.assign([92, 196, 1220, 420], { tall: [92, -190, 400, 810] }), // the host, with room for the card beside him or over him
   crowd: [330, 800, 1010, 440],
   reunion: [800, 232, 500, 430],
@@ -57,7 +57,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       ${set.back()}${set.sign()}<g data-layer="twin"></g><g data-layer="seats"></g>${set.plants()}
       ${put(set.HOST.x, set.HOST.y, '<g data-layer="host"></g>', { size: 1.12 })}<g data-layer="evidence"></g><g data-layer="word"></g><g data-layer="front"></g>
       <g data-layer="audience"></g><g data-layer="dark"></g></svg><canvas class="confetti" aria-hidden="true"></canvas></div>
-    <div class="folder" hidden></div>
+    <div class="listing" hidden></div>
     <p class="cue-sign" aria-hidden="true"></p>
     <div class="credits" hidden></div>
     <div class="lower"><p class="strip" hidden><b></b><span></span></p>
@@ -114,7 +114,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     layer('evidence').classList.toggle('away', !(shot === 'evidence' || shot.knit));
     layer('word').classList.toggle('away', shot !== 'word');
     layer('dark').classList.toggle('away', !(shot === 'crowd' || shot.dark));
-    $('.folder').hidden = true;
+    $('.listing').hidden = true;
     inspected = null;
     if (aboutKnitting && shot !== 'evidence' && !shot.knit) strip();
     aim();
@@ -181,12 +181,13 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     // The final sits down in the end, so there has to be a chair next to whoever gives the paragraphs back.
     const seats = [...new Set([...all('enter').map(({ seat }) => seat).filter(Boolean), 2, ...all('reunion').map(() => 3)])];
     const seen = new Set([show.family.final, ...all('enter').map(({ id }) => id), ...all('twin').map(({ id }) => id)]);
+    const hovers = all('enter').filter(({ id }) => known(id).gone).map(({ seat }) => seat); // a ghost needs no chair
     const quiet = show.family.copies.filter(({ id, gone }) => !gone && !seen.has(id)).slice(0, 4);
     const verdict = show.cues.find(({ reads }) => reads)?.reads;
-    const hang = (what) => put(...HANGER, `<g class="hang">${what}</g>`);
+    const hang = (what) => `<path d="M-4000-4000H4000V4000H-4000z" fill="${cast.ink}" opacity=".5"/>${put(...HANGER, `<g class="hang">${what}</g>`)}`;
     knitting?.();
     layer('twin').innerHTML = spot('twin');
-    layer('seats').innerHTML = seats.map(chair).join('');
+    layer('seats').innerHTML = seats.map((seat) => (hovers.includes(seat) ? spot(seat) : chair(seat))).join('');
     layer('front').innerHTML = '<g class="babies"></g>';
     layer('audience').innerHTML = set.audience(quiet.map((_, i) => put(632 + i * 112, 930, cast.CROWD.page(84))).join(''), spot('back'));
     layer('evidence').innerHTML = hang(sweater({ name: 'results', knit: show.family.knit, tags }));
@@ -194,7 +195,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     for (const name of ['evidence', 'word']) layer(name).classList.add('away');
     layer('dark').innerHTML = '';
     point('mic');
-    for (const name of ['.strip', '.line', '.credits', '.folder']) $(name).hidden = true;
+    for (const name of ['.strip', '.line', '.credits', '.listing']) $(name).hidden = true;
     sound.sounds.hush();
   }
 
@@ -275,16 +276,16 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
   /** The names in the folder, on a card. `added` is the one that has just been put there. */
   function folder({ place, ids, added }) {
-    const names = ids.map((id) => known(id).name);
-    const shown = names.length > IN_FOLDER ? names.slice(0, IN_FOLDER - 1) : names;
+    const files = ids.map((id) => ({ ...known(id), stranger: show.strangers.some((one) => one.id === id) }));
+    const shown = files.length > IN_FOLDER ? files.slice(0, IN_FOLDER - 1) : files;
     const page = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2h14l6 6v18H2z" fill="#fff8e4" stroke="#1d1024" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 12h12M6 17h12M6 22h8" stroke="#b9ad98" stroke-width="2.5"/></svg>';
     const put = added ? show.family.lost.filter(({ key }) => run.back?.includes(key)).length : 0;
-    const el = $('.folder');
+    const el = $('.listing');
     el.innerHTML = `<p>${safe(place ? `Your ${place} folder` : 'Your folder')}</p><ul>
       ${added ? `<li class="added">${page}<span><b>${safe(added)}</b><small>${put === 1 ? 'With the lost paragraph put back, as a tracked change' : `With ${put} lost paragraphs put back, as tracked changes`}</small></span></li>` : ''}
-      ${shown.map((name) => `<li${/final/i.test(name) && !added ? ' class="says"' : ''}>${page}<span>${safe(name)}</span></li>`).join('')}
-      ${names.length > shown.length ? `<li><span>and ${names.length - shown.length} more</span></li>` : ''}</ul>`;
-    el.classList.toggle('crowded', names.length > 7);
+      ${shown.map(({ name, stranger }) => `<li class="${stranger ? 'stranger' : /final/i.test(name) && !added ? 'says' : ''}">${page}<span>${safe(name)}</span></li>`).join('')}
+      ${files.length > shown.length ? `<li><span>and ${files.length - shown.length} more</span></li>` : ''}</ul>`;
+    el.style.setProperty('--rows', Math.max(7, el.querySelectorAll('li').length + (added ? 1.6 : 0)));
     el.hidden = false;
   }
 
@@ -387,6 +388,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
   const cues = {
     async titles() {
+      $('.line').hidden = true;
       look('sign', 1.16);
       sound.sounds.theme();
       root.classList.add('titles');
@@ -397,7 +399,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     async say(cue, before) {
       const { who, text, mood, key, knit, reads } = cue;
       const guest = who !== 'host' && who !== 'announcer' && !key;
-      const voiceOver = people.get(listener)?.at === 'back' || !$('.folder').hidden; // the picture stays where it is
+      const voiceOver = people.get(listener)?.at === 'back' || !$('.listing').hidden; // the picture stays where it is
       let reaction;
       if (reads) {
         look('word', 1.08);
@@ -468,7 +470,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       look('folder', 1);
       folder(cue);
       sound.sounds[added ? 'fanfare' : 'pop']();
-      const rows = [...$('.folder').querySelectorAll('li')];
+      const rows = [...$('.listing').querySelectorAll('li')];
       if (added) await move(rows[0], [{ transform: 'translateY(-90px) scale(1.25) rotate(-4deg)', opacity: 0 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 620);
       else {
         for (const one of rows) {
@@ -612,7 +614,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       if (giver && known(giver.id).gone && picks.in.length) {
         // That was all it came back for.
         feel(giver.id, 'happy');
-        look([final.place[0] - 200, 120, 760, 560], 1);
+        look([final.place[0] - 200, 150, 740, 520], 1);
         sound.sounds.spook();
         await move(giver.el, [{ transform: 'none', opacity: 1 }, { transform: 'translate(-26px, -130px)', opacity: 0.8, offset: 0.4 }, { transform: 'translate(20px, -420px) scale(.8)', opacity: 0 }], 1700, 'ease-in');
         giver.el.innerHTML = '';

@@ -54,7 +54,7 @@ export function showsFrom(copies, final) {
 
 /** The same files with their names dealt out again, so nobody has the one it came with. */
 export function shuffled(copies) {
-  const names = copies.map(({ name }) => name);
-  const by = 1 + Math.floor(Math.random() * (names.length - 1));
-  return copies.map((copy, i) => ({ ...copy, name: names[(i + by) % names.length] }));
+  const names = copies.filter(({ gone }) => !gone).map(({ name }) => name);
+  let next = 1 + Math.floor(Math.random() * (names.length - 1));
+  return copies.map((copy) => (copy.gone ? copy : { ...copy, name: names[next++ % names.length] }));
 }

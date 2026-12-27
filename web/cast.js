@@ -53,7 +53,7 @@ function pullover(stripes) {
   const [left, top, width, height] = [-97, 32, 194, 84];
   const wide = width / stripes.length;
   const ladder = Array.from({ length: 8 }, (_, i) => `M0 ${6 + i * 10}q5.5 5 11 0`).join('');
-  return `<g class="pullover">${stripes.map((n, i) => `<g data-stripe="${i}" transform="translate(${(left + i * wide).toFixed(1)} ${top}) scale(${(wide / 11).toFixed(3)} 1)">${n === null
+  return `<g>${stripes.map((n, i) => `<g data-stripe="${i}" transform="translate(${(left + i * wide).toFixed(1)} ${top}) scale(${(wide / 11).toFixed(3)} 1)">${n === null
     ? `<path d="M0 0h11v${height}h-11z" fill="#2a0713"/><path d="${ladder}" stroke="#e0245a" stroke-width="2" fill="none"/>`
     : `<path d="M0 0h11.4v${height}h-11.4z" fill="url(#wool${n % every})"/>`}</g>`).join('')}
     ${shape(`M${left} ${top}h${width}v${height}h${-width}z`, 'none')}${shape(`M${left} ${top - 8}h${width}v15h${-width}z`, 'url(#rib)', 4)}${shape(`M${left - 3} ${top + height - 4}h${width + 6}v17h${-width - 6}z`, 'url(#rib)', 4)}</g>`;
@@ -96,10 +96,10 @@ export const PAGE = { w: 184, h: 246 };
 function sheet(random, { w, h, fold = 38 }, gone = false) {
   const [x, y] = [w / 2, h / 2];
   // What's left of a page that somebody saved over: it has no bottom edge, and nothing to stand on.
-  const hem = gone ? `v${h - fold + 26}${Array.from({ length: 5 }, (_, i) => `q${-w / 20} ${i % 2 ? -30 : 34} ${-w / 10} 0t${-w / 10} 0`).join('')}z` : `v${h - fold}h${-w}z`;
+  const hem = gone ? `v${h - fold + 74}${`q${-w / 12} 40 ${-w / 6} 0t${-w / 6} 0`.repeat(3)}z` : `v${h - fold}h${-w}z`;
   return (gone ? '' : path(`M${-x + 9} ${-y + 11}h${w - fold}l${fold} ${fold}v${h - fold}h${-w}z`, `fill="${ink}" opacity=".25"`))
-    + shape(`M${-x} ${-y}h${w - fold}l${fold} ${fold}${hem}`, gone ? '#dff3ff' : paper)
-    + shape(`M${x - fold} ${-y}v${fold}h${fold}z`, gone ? '#b7dcf2' : '#e6d7b4')
+    + shape(`M${-x} ${-y}h${w - fold}l${fold} ${fold}${hem}`, gone ? '#eefaff' : paper)
+    + shape(`M${x - fold} ${-y}v${fold}h${fold}z`, gone ? '#c3e6fa' : '#e6d7b4')
     + print(random, -y + 20, 2, w * 0.56, -x + 18);
 }
 
@@ -145,7 +145,7 @@ const ARMS = {
 const bothArms = ([[left, a], [right, b]], colours, wide) => sleeve(left, colours, wide) + glove(...a) + sleeve(right, colours, wide) + glove(...b);
 
 /** A guest. (0,0) is the middle of the page. `stripes` are its stitches in the results, and `gone` means somebody saved over it. */
-export function guest({ id, tag, mood = 'proud', outfit = 'none', arms = 'rest', legs = true, extra = '', tagAt = 128, stripes = [], gone = false }) {
+export function guest({ id, tag, mood = 'proud', outfit = 'none', arms = 'rest', legs = true, extra = '', tagAt = 152, stripes = [], gone = false }) {
   const random = dice(id);
   const own = [...new Set(stripes.filter((n) => n !== null))];
   const colours = own.length > 1 ? [wool(own.at(-1)), wool(own.at(-2))] : [wool(own[0] ?? 5), '#fff3df'];

@@ -33,7 +33,7 @@ let put; // what became of the lost paragraphs: { name } or { error }
 const player = createPlayer({
   bug: ({ made }) => `Your folder, ${day.format(new Date(made))}. Only you can see this page.`,
   async onAsk({ lost, show }) {
-    const picks = await ask($('.show'), lost, show.answers);
+    const picks = await ask($('.show'), { lost, show });
     put = call(`episodes/${show.number}/put-back`, picks).catch((error) => ({ error: error.message }));
     return picks;
   },

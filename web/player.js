@@ -72,7 +72,7 @@ export function finish({ heading, what, buttons, aside }) {
 export function orIsIt({ family }, overrule) {
   const form = $('.wrong');
   const [list, button, trouble] = ['select', 'button', '[role=status]'].map((one) => form.querySelector(one));
-  const others = family.copies.filter(({ id, twinOf }) => id !== family.final && !twinOf);
+  const others = family.copies.filter(({ id, twinOf, gone }) => id !== family.final && !twinOf && !gone);
   list.replaceChildren(...others.map(({ id, name }) => Object.assign(document.createElement('option'), { value: id, textContent: name })));
   form.hidden = !others.length;
   trouble.textContent = '';

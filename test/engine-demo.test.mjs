@@ -3,16 +3,17 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { copies as written } from '../demo/speech.mjs';
-import { history, wordFile } from '../tools/make-demo.mjs';
+import { copies as written, days } from '../demo/speech.mjs';
+import { callOf, history, placeOf, wordFile } from '../tools/make-demo.mjs';
 import { familiesOf } from '../web/engine/family.js';
 import { readWord } from '../web/engine/word.js';
 import { dice } from './engine-histories.mjs';
 
-const folder = new URL('../demo/folder/', import.meta.url);
-const copies = await Promise.all((await readdir(folder)).filter((name) => name.endsWith('.docx')).map(async (name) =>
-  ({ id: name, name, date: '2026-05-23T09:00:00Z', ...await readWord(await readFile(new URL(encodeURIComponent(name), folder))) })));
-const named = (pattern) => copies.find((one) => pattern.test(one.name)).id;
+// What the agent knows on the last day: the files in the folder, and one version that somebody has saved over since.
+const copies = await Promise.all(written.map(async (one) => ({
+  id: callOf(one), name: one.file, date: '2026-05-23T09:00:00Z', ...(one.version && { gone: '2026-05-23T09:00:00Z' }), ...await readWord(await readFile(placeOf(one))),
+})));
+const named = (pattern) => copies.find((one) => pattern.test(one.id)).id;
 const FINAL = 'Document1 (3).docx', LOUD = named(/REAL_USE_THIS/), NADIA = named(/Nadia/), MUM = named(/mum's edits/);
 
 /** Everything a visitor would call the verdict, with text in place of names. */
@@ -28,17 +29,24 @@ function verdict(list) {
   }));
 }
 
-test('the files in demo/folder are the ones the tool makes from demo/speech.mjs', async () => {
-  assert.equal(copies.length, 10);
-  for (const copy of history(written)) {
-    assert.deepEqual(new Uint8Array(await readFile(new URL(encodeURIComponent(copy.file), folder))), await wordFile(copy), copy.file);
-  }
+test('the Word files are the ones the tool makes from demo/speech.mjs', async () => {
+  const inside = async (name) => (await readdir(new URL(`../demo/${name}/`, import.meta.url))).length;
+  assert.deepEqual([await inside('folder'), await inside('saved-over')], [9, 1]);
+  for (const copy of history(written)) assert.deepEqual(new Uint8Array(await readFile(placeOf(copy))), await wordFile(copy), callOf(copy));
 });
 
-test('one family of nine and one stranger', () => {
+test("the three days bring every copy once, and Tom's version of Nadia's file goes on top of hers", () => {
+  assert.deepEqual(Object.values(days).flat().sort(), written.map(callOf).sort());
+  const hers = written.find((one) => callOf(one) === NADIA);
+  assert.ok(days.monday.includes(NADIA));
+  assert.ok(days.thursday.includes(hers.file));
+});
+
+test('one family of nine, one of them saved over, and one stranger', () => {
   const { families, strangers } = familiesOf(copies);
   assert.equal(families.length, 1);
   assert.equal(families[0].copies.length, 9);
+  assert.deepEqual(families[0].copies.filter(({ gone }) => gone).map(({ id }) => id), [NADIA]);
   assert.deepEqual(strangers, ['final_invoice_marquee.docx']);
 });
 
@@ -52,21 +60,27 @@ test('the quiet one is the final, and the newest and loudest is not', () => {
 
 test('everyone has the right parent', () => {
   const [family] = familiesOf(copies).families;
-  for (const { file, from, sameAs } of written.filter((one) => one.from || one.sameAs)) {
-    assert.equal(family.tree.find((one) => one.id === file).from, from ?? sameAs, file);
-    assert.equal(family.copies.find((one) => one.id === file).twinOf, sameAs ?? null, file);
+  for (const one of written.filter(({ from, sameAs }) => from || sameAs)) {
+    assert.equal(family.tree.find(({ id }) => id === callOf(one)).from, one.from ?? one.sameAs, callOf(one));
+    assert.equal(family.copies.find(({ id }) => id === callOf(one)).twinOf, one.sameAs ?? null, callOf(one));
   }
 });
 
 test("Nadia's two paragraphs are lost, and nothing else is", () => {
   const [family] = familiesOf(copies).families;
-  const wrote = written.find((one) => one.file === NADIA).edits.map((one) => one.add);
+  const wrote = written.find((one) => callOf(one) === NADIA).edits.map((one) => one.add);
   assert.deepEqual(family.lost.map((one) => one.text), wrote);
   const final = copies.find((one) => one.id === FINAL).paragraphs;
   for (const one of family.lost) {
-    assert.deepEqual([one.kind, one.from, one.by], ['paragraph', NADIA, 'Nadia']);
+    assert.deepEqual([one.kind, one.from, one.by, one.gone], ['paragraph', NADIA, 'Nadia', true]);
     assert.match(final[one.after].text, /^On their third date/);
   }
+});
+
+test('only somebody who was watching could know that: what is in the folder now has no trace of them', () => {
+  const [family] = familiesOf(copies.filter(({ gone }) => !gone)).families;
+  assert.equal(family.final, FINAL);
+  assert.deepEqual(family.lost, []);
 });
 
 test('Amsterdam was cut by mum, and the two from the first draft were cut too', () => {
@@ -78,7 +92,7 @@ test('Amsterdam was cut by mum, and the two from the first draft were cut too', 
   for (const start of written[1].edits.flatMap((one) => one.cut ?? [])) assert.ok(family.cut.some((one) => one.text.startsWith(start)), start);
 });
 
-test('the jumper points at the right stitches', () => {
+test('the sweater points at the right stitches', () => {
   const { knit, lost, cut } = familiesOf(copies).families[0];
   assert.deepEqual(lost.map((one) => one.column), knit.lost);
   assert.deepEqual(new Set(cut.map((one) => one.column)), new Set(knit.cut));

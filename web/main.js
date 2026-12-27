@@ -13,8 +13,8 @@ const RESCUED = 'THE ACTUAL FINAL.docx';
 let picks = []; // the lost paragraphs that are going back in
 
 const player = createPlayer({
-  async onAsk({ lost }) {
-    const answer = await ask($('.show'), lost);
+  async onAsk({ lost, show }) {
+    const answer = await ask($('.show'), { lost, show });
     picks = lost.filter(({ key }) => answer.in.includes(key));
     return answer;
   },
@@ -46,9 +46,9 @@ const yours = (copies, last, final) => {
 /** The Word files behind a show: a visitor's are in memory, and the made-up ones are fetched when they're needed. */
 async function copiesOf({ copies, family, strangers, originals }) {
   if (copies) return copies;
-  return Promise.all([...family.copies, ...strangers].map(async ({ id, name }) => {
+  return Promise.all([...family.copies, ...strangers].map(async ({ id, name, gone }) => {
     const bytes = new Uint8Array(await (await fetch(RECORDED + originals[id])).arrayBuffer());
-    return { id, name, bytes, ...await readWord(bytes) };
+    return { id, name, gone, bytes, ...await readWord(bytes) };
   }));
 }
 

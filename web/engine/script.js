@@ -212,8 +212,8 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
 
   // ---- the results
   cue('sweater');
+  cue('caption', { big: 'The sweater', small: "One row for each copy. One stitch for each paragraph. A hole is one it hasn't got.", knit: {}, quick: true });
   host('We compared every paragraph. My mother knitted the results.', { mood: 'proud', knit: {} });
-  cue('caption', { big: 'The sweater', small: "One row for each copy. One stitch for each paragraph. A hole is one it hasn't got.", knit: {} });
 
   if (star) {
     const since = sinceSplit(family, star.id, final.id);

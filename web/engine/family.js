@@ -178,34 +178,37 @@ const ancestry = (one) => (one.parent && !one.apart ? [...ancestry(one.parent), 
 
 // ---- 4. Which is the final
 
-const BEATS = 3; // an older line wins if it has three times the words of any newer one
-const CLEAR = 2; // the newest line only has to have twice the words of the others for us to be sure
-const LITTLE = 10; // words, about a sentence: less than this is a touch-up
+const BEATS = 3; // an older line wins if it has three times the work of any newer one in it
+const CLEAR = 2; // the newest line only has to have twice the work of the others for us to be sure
+const LITTLE = 10; // about a sentence: less than this is a touch-up
+
+/** Somebody's short version may be the last one saved and still not be the one that's meant. */
+const isShort = ({ change, parent }) => change.dropped > parent.words.length / 3 && change.wrote < change.dropped / 4;
 
 /** A ghost only leads somewhere if something still here grew out of it. */
 const leadsOn = (one) => here(one) || one.kids.some(leadsOn);
 
-/** Follows the longest line of writing below a copy to its end. */
+/** Follows the longest line of work below a copy to its end. Cutting and moving count too, but making a short version doesn't. */
 function longest(from) {
   const kids = from.kids.filter(leadsOn), strays = kids.filter(({ apart }) => apart);
   const own = Math.max(0, ...strays.map((kid) => writtenSince(from, kid)));
   const lines = kids.map((kid) => {
-    const line = longest(kid), more = kid.apart ? 0 : own;
-    return { ...line, wrote: line.wrote + kid.change.wrote + more, worked: line.worked + difference(kid.change) + more };
+    const line = longest(kid);
+    return { ...line, work: line.work + (isShort(kid) ? kid.change.wrote : difference(kid.change)) + (kid.apart ? 0 : own) };
   });
   // If nothing here grew out of this copy, it's the end of a line itself.
-  if (here(from) && strays.length && strays.length === kids.length) lines.push({ end: from, wrote: own, worked: own, sure: true, rival: null, close: 0 });
-  if (!lines.length) return { end: from, wrote: 0, worked: 0, sure: true, rival: null, close: 0 };
+  if (here(from) && strays.length && strays.length === kids.length) lines.push({ end: from, work: own, sure: true, rival: null, close: 0 });
+  if (!lines.length) return { end: from, work: 0, sure: true, rival: null, close: 0 };
   lines.sort((a, b) => byAge(a.end, b.end));
 
-  const most = Math.max(...lines.map((one) => one.wrote));
-  const best = lines.findLast((one) => one.wrote * BEATS > most || most - one.wrote < LITTLE);
+  const most = Math.max(...lines.map(({ work }) => work));
+  const best = lines.findLast(({ work }) => work * BEATS > most || most - work < LITTLE);
   for (const other of lines) {
     if (other === best) continue;
     // An older line has to be far behind. A newer one has to be no more than a touch-up.
     const newer = lines.indexOf(other) > lines.indexOf(best);
-    if (newer ? other.worked >= LITTLE : other.wrote * CLEAR > best.wrote) best.sure = false;
-    const close = (other.wrote + 1) / (best.wrote + 1);
+    if (newer ? other.work >= LITTLE : other.work * CLEAR > best.work) best.sure = false;
+    const close = (other.work + 1) / (best.work + 1);
     if (close > best.close) Object.assign(best, { rival: other.end, close });
   }
   return best;
@@ -213,11 +216,9 @@ function longest(from) {
 
 function chooseFinal(order) {
   const { end, sure, rival } = longest(order[0]);
-  const { change, parent } = end;
-  // Somebody's short version may be the last one written and still not be the one that's meant.
-  const shortened = parent && !end.apart && change.dropped > parent.words.length / 3 && change.wrote < change.dropped / 4;
+  const shortened = end.parent && !end.apart && isShort(end);
   const guessed = lineTo(end).some((one) => one.parent && isGuess(one.parent, one));
-  return { final: end, sure: sure && !shortened && !guessed, rival: rival ?? (shortened ? parent : null) };
+  return { final: end, sure: sure && !shortened && !guessed, rival: rival ?? (shortened ? end.parent : null) };
 }
 
 // ---- 5. What got lost

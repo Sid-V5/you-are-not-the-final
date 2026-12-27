@@ -95,6 +95,16 @@ button, input { font: inherit; }
 .credits li { margin: .9em 0; text-wrap: balance; }
 @keyframes roll { from { transform: translateY(46vh); } to { transform: translateY(-46vh); } }
 
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .stage { min-height: 300px; }
+  .cue-sign { padding: 10px 14px 6px; font-size: 20px; }
+  .lower { gap: 8px; padding-bottom: calc(50px + env(safe-area-inset-bottom)); }
+  .strip { padding: 4px 30px 5px 14px; font-size: 13px; }
+  .line { padding: 16px 20px 9px; font-size: clamp(16px, 5.4svh, 24px); }
+  .line b { top: -16px; font-size: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .eye, .fan, .tear, .baby.talking, .person.ghost > .body, .credits ol, .titles .bulb, .lit { animation: none !important; }

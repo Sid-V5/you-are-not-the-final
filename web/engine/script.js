@@ -119,12 +119,12 @@ function claim({ star, called, newest }) {
 }
 
 /** Why it isn't the star: what the host says about it. */
-function reason({ star, final, newest }, family) {
+function reason({ star, final, newest, copies }, family) {
   const since = sinceSplit(family, star.id, final.id);
   const wrote = since && (since[0] ? `You wrote ${some(since[0], 'word')}.` : "You didn't write a word.");
   if (star.id === newest) return `You were saved last. ${wrote ?? "That's all."}`;
   if (star.id === family.loudest) return `You've got the loudest name in the building. ${wrote ?? "That's all."}`;
-  return since ? `You had your chance. ${wrote}` : 'You had your chance. The others went on without you.';
+  return `You had your chance. ${wrote ?? `The other${copies.length > 2 ? 's' : ' one'} went on without you.`}`;
 }
 
 const littleOnes = ({ keeper, lost }) => (here(keeper) ? 'And' : 'Somebody saved over you! So') + (lost.length > 1 ? ' who are these little ones?' : ' who is this little one?');
@@ -227,7 +227,7 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
       // The whole paragraph if it isn't long, because that's the moment. Otherwise how it ends.
       const says = text.split(/\s+/).length <= 30 ? text : sentencesOf([text]).filter(canBeSaid).at(-1)?.text;
       if (says) say(star.id, says, { mood: 'shock', from: { id: star.id, paragraph } });
-      host('And you were nearly the one they used.');
+      host([newest, family.loudest].includes(star.id) ? 'And you were nearly the one they used.' : 'Let it go. They did.');
     } else {
       answer('not', 'shock');
     }
@@ -264,7 +264,8 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   host(`The final is in the room tonight.${family.sure ? '' : ' Probably.'}`);
   cue('find', { id: final.id });
   cue('verdict', { id: final.id, final: true });
-  cue('caption', { big: final.name, small: `${family.sure ? 'The final' : 'Probably the final'}. Has ${family.carries[final.id]} of the family's ${family.changes} changes in it` });
+  const has = family.changes ? `Has ${family.carries[final.id]} of the family's ${family.changes} changes in it` : 'All the copies say the same';
+  cue('caption', { big: final.name, small: `${family.sure ? 'The final' : 'Probably the final'}. ${has}` });
   host(asks.found);
   answer('found', 'shy');
 

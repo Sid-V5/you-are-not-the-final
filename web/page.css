@@ -111,3 +111,8 @@ footer { padding-bottom: 46px; background: url(leopard.svg); }
   .ask, .after { padding: 16px 14px 14px; bottom: 14px; }
   .label, .steps .label { padding: 16px 26px; }
 }
+@media (max-height: 480px) and (min-width: 560px) { /* a phone on its side */
+  .patch { grid-template-columns: 1fr auto; text-align: left; }
+  .patch p { font-size: 15px; }
+  .patch .button { font-size: 17px; }
+}

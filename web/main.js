@@ -24,9 +24,9 @@ const player = createPlayer({
   onEnd: afterwards,
   bug({ kind, made }) {
     if (kind === 'yours') return 'Your files. Nothing leaves this browser.';
-    if (kind === 'swapped') return 'The same files, with the names swapped round.';
-    const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(new Date(made));
-    return `${kind === 'rehearsal' ? 'Rehearsal, recorded' : 'Recorded on the Sprite'} ${day}. The folder is made up.`;
+    if (kind === 'swapped') return 'Same files, names swapped round';
+    const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(made));
+    return `${kind === 'rehearsal' ? 'Rehearsal' : 'Recorded on the Sprite'}, ${day}. Made-up folder.`;
   },
 });
 

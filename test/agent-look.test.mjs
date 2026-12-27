@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { look } from '../lib/agent.mjs';
 import { episodeNumbers, readRecord, readSettings, withLock } from '../lib/store.mjs';
-import { VOICES, voiceFor } from '../lib/voices.mjs';
+import { castVoices, VOICES } from '../lib/voices.mjs';
 import { BASE, docx, engine, home, LOST, MAIN, nameOf, notice, textsIn } from './agent-fakes.mjs';
 
 const said = (show) => show.cues.filter(({ cue }) => cue === 'say');
@@ -203,7 +203,7 @@ test('services that are connected but failing are named, and not hammered', asyn
   assert.ok(h.asked('/deepgram/') <= 5, 'it gave up');
 });
 
-test('voices: the same line is never paid for twice, three at most at once, one voice a guest', async (t) => {
+test('voices: the same line is never paid for twice, three at most at once, a voice for everybody', async (t) => {
   const h = await home(t, await notice());
   let running = 0;
   let most = 0;
@@ -220,9 +220,20 @@ test('voices: the same line is never paid for twice, three at most at once, one 
   await h.look();
   const show = await h.episode(2);
   assert.ok(h.asked('/v1/speak') - first < said(show).length, 'lines said before came from the cache');
-  assert.equal(voiceFor('1001', 'Fete.docx'), voiceFor('9999', 'Fete.docx'));
-  assert.ok(VOICES.guests.includes(voiceFor('1001', 'Fete.docx')));
-  assert.equal(voiceFor('host'), VOICES.host);
+  const cast = castVoices(show.cues);
+  assert.equal(cast.host, VOICES.host);
+  assert.ok(Object.keys(cast).length > 3, 'at least two guests');
+  assert.equal(new Set(Object.values(cast)).size, Object.keys(cast).length, 'nobody sounds like anybody else');
+});
+
+test('a voice that is missing is counted, and the diary says why', async (t) => {
+  const h = await home(t, await notice());
+  h.pretend.trouble = ({ path }) => (path.includes(VOICES.announcer) ? 400 : undefined);
+  await h.look();
+  const show = await h.episode(1);
+  const lines = said(show);
+  const missing = lines.filter(({ who }) => who === 'announcer').length;
+  assert.deepEqual((await h.diary())[0].missing, [`${missing} of ${lines.length} lines have no voice. The voice service did not answer (400).`]);
 });
 
 test('instructions written inside a document change nothing', async (t) => {

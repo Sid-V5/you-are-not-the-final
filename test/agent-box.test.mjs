@@ -1,5 +1,6 @@
 // The Box folder and the gateway's list, asked the way the real ones are.
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { createBox, WORD_TYPE } from '../lib/box.mjs';
 import { find, readList } from '../lib/connectors.mjs';
@@ -82,4 +83,23 @@ test('a voice service that sends no sound is not believed', async (t) => {
   await assert.rejects(speak('Hello.', 'aura-2-zeus-en'), /not an MP3/);
   pretend.trouble = () => 500;
   await assert.rejects(speak('Hello.', 'aura-2-zeus-en'), /did not answer \(500\)/);
+});
+
+test('a clip that breaks off after a word is asked for again, and an ordinary one is not', async (t) => {
+  const frame = Buffer.alloc(417); // 26 ms of MP3
+  frame.set([0xff, 0xfb, 0x90, 0x00]);
+  const clips = [20, 20, 120]; // frames: half a second, twice, and then all of it
+  let asked = 0;
+  const server = createServer((req, res) => {
+    asked++;
+    res.writeHead(200, { 'content-type': 'audio/mpeg' });
+    res.end(Buffer.concat(Array(clips.shift() ?? 8).fill(frame)));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const speak = createVoice({ base: `http://127.0.0.1:${server.address().port}`, backoff: 1 });
+  assert.equal((await speak('Final, real, use this. So, are you the final?', 'aura-2-apollo-en', 1.2)).seconds, 3.1);
+  assert.equal(asked, 3);
+  assert.equal((await speak('Hello.', 'aura-2-apollo-en')).seconds, 0.2);
+  assert.equal(asked, 4);
 });

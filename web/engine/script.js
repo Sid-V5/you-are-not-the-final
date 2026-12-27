@@ -1,5 +1,7 @@
-// The running order of a show. Every word the host says is written here and filled in with facts the
-// engine worked out. The guests' words come from their own files: see lines.js.
+// The running order of a show. Every word the host says is written here or in backchat.js, and filled in with facts
+// the engine worked out. The guests' words come from their own files: see lines.js.
+import { backchat } from './backchat.js';
+import { diffWords } from './compare.js';
 import { canBeSaid, sentencesOf } from './lines.js';
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -36,8 +38,10 @@ export function tagsFor(copies, strangers = []) {
   return Object.fromEntries([...copies, ...strangers].map(({ id, name, gone }) => [id, gone ? `${tag(name)} (saved over)` : tag(name)]));
 }
 
-/** How a voice should read text with file names in it: "FINAL_v2 (1)" is "final version 2". */
+/** How a voice should read text with file names in it: "FINAL_v2 (1)" is "final version 2". It rests at every full stop, so some of them are commas. */
 const aloud = (text) => text
+  .replace(/\b([A-Z]{4,})\. (?=[A-Z]{2})/g, '$1, ')
+  .replace(/\bSo\. A/, 'So, a')
   .replace(/\s*\(\d+\)/g, '')
   .replace(/_+/g, ' ')
   .replace(/\bv(\d+)\b/gi, 'version $1')
@@ -55,7 +59,9 @@ function clock(iso, zone) {
   return `${hour % 12 || 12}:${minute} ${part}`;
 }
 
-const weekday = (iso, zone) => read(iso, zone, { weekday: 'long' });
+const WEEK = 6.5 * 24 * 3600e3;
+/** "on Tuesday", or "on 3 March" if it's more than a week before `now`. Nothing, if we don't know. */
+export const onDay = (iso, zone, now = iso) => (iso ? ` on ${read(iso, zone, Math.abs(Date.parse(now) - Date.parse(iso)) > WEEK ? { day: 'numeric', month: 'long' } : { weekday: 'long' })}` : '');
 
 // ---------------------------------------------------------------- who does what
 
@@ -84,8 +90,9 @@ export function castShow({ family }) {
   const lost = family.lost.filter(({ from, kind }) => from === first.from && kind === first.kind).slice(0, 2);
   const keeper = first && first.from !== star?.id ? of(first.from) : undefined;
 
-  const rest = others.filter(({ id }) => id !== star.id && id !== keeper?.id);
-  const second = rest.find(twin) ?? rest[0];
+  // Another guest, if nobody else is coming on. With somebody's lost paragraphs in the building, the rest can wait.
+  const rest = others.filter(({ id }) => id !== star.id);
+  const second = keeper ? undefined : rest.find(twin) ?? rest[0];
 
   // What the host calls a copy: "FINAL_FINAL" sounds like a name, but "new" on its own doesn't.
   const tags = tagsFor(family.copies);
@@ -118,21 +125,35 @@ function claim({ star, called, newest }) {
   return `You're called ${called(star)}. So. Are you the final?`;
 }
 
-/** Why it isn't the star: what the host says about it. */
-function reason({ star, final, newest, copies }, family) {
+/** The very words, if a copy has only had one or two since it was opened. */
+function newWords({ tree }, texts, id, count) {
+  const { from, wrote } = tree.find((one) => one.id === id);
+  if (!from || wrote !== count || !count || count > 2) return null;
+  const [before, after] = [from, id].map((one) => texts[one].join('\n'));
+  const words = diffWords(before, after).flatMap(({ text }) => text.match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? []);
+  return words.length === count ? words.map((word) => `“${word}”`).join(' and ') : null;
+}
+
+/** Why it isn't the star: what the host says about it. With `texts`, he can say which word it was. */
+function reason({ star, final, newest, copies }, family, texts) {
   const since = sinceSplit(family, star.id, final.id);
-  const wrote = since && (since[0] ? `You wrote ${some(since[0], 'word')}.` : "You didn't write a word.");
-  if (star.id === newest) return `You were saved last. ${wrote ?? "That's all."}`;
+  const which = since && texts && newWords(family, texts, star.id, since[0]);
+  const wrote = since && (since[0] ? `You wrote ${some(since[0], 'word')}${which ? `: ${which}` : ''}.` : "You didn't write a word.");
+  if (star.id === newest) return wrote ?? "You were saved last. That's all.";
   if (star.id === family.loudest) return `You've got the loudest name in the building. ${wrote ?? "That's all."}`;
   return `You had your chance. ${wrote ?? `The other${copies.length > 2 ? 's' : ' one'} went on without you.`}`;
 }
 
-const littleOnes = ({ keeper, lost }) => (here(keeper) ? 'And' : 'Somebody saved over you! So') + (lost.length > 1 ? ' who are these little ones?' : ' who is this little one?');
+const littleOnes = ({ keeper, lost }) => `${here(keeper) ? 'And' : 'Somebody saved over you! So'} ${lost.length > 1 ? 'who are these little ones' : 'who is this little one'}?`;
 
-/** Everything the host asks a guest: [{ q, kind, asks, id }]. */
+/**
+ * Everything the host asks a guest: [{ q, kind, asks, id, skip }]. `skip` is that guest's paragraphs that were cut or lost.
+ * Those have their own moment later on, so nobody says them before.
+ */
 export function questionsFor({ family }) {
   const show = castShow({ family });
   const { star, second, twin, keeper, final, lost, cut, called } = show;
+  const later = [...family.lost, ...family.cut].map(({ column }) => column);
   const on = [
     star && { q: 'claim', kind: 'claim', id: star.id, asks: claim(show) },
     star && !cut && { q: 'not', kind: 'not', id: star.id, asks: reason(show, family) },
@@ -140,10 +161,14 @@ export function questionsFor({ family }) {
       ? { q: 'second', kind: 'twin', id: second.id, asks: `And you're ${called(second)}. Then who's this?` }
       : { q: 'second', kind: 'claim', id: second.id, asks: `And you're ${called(second)}. So you're the final as well?` }),
     keeper && { q: 'children', kind: 'children', id: keeper.id, asks: littleOnes(show) },
-    { q: 'found', kind: 'found', id: final.id, asks: `${called(final)}. Why didn't you say something?` },
-    lost.length > 0 && { q: 'feel', kind: 'feel', id: final.id, asks: 'How do you feel?' },
+    lost.length
+      ? { q: 'feel', kind: 'feel', id: final.id, asks: 'How do you feel?' }
+      : { q: 'found', kind: 'found', id: final.id, asks: `${called(final)}. Why didn't you say something?` },
   ];
-  return on.filter(Boolean);
+  return on.filter(Boolean).map((one) => {
+    const { at } = family.knit.rows.find(({ id }) => id === one.id);
+    return { ...one, skip: later.map((column) => at[column]).filter((paragraph) => paragraph !== null) };
+  });
 }
 
 // ---------------------------------------------------------------- the show
@@ -159,9 +184,11 @@ const WORTH_SAYING = 3; // looks that found nothing
 export function writeShow({ family, strangers = [], texts, lines = {}, zone, place = null, woke = null }) {
   const show = castShow({ family });
   const { copies, final, star, second, twin, keeper, cut, lost, of, called, newest } = show;
-  const asks = Object.fromEntries(questionsFor({ family }).map((one) => [one.q, one.asks]));
-  const asked = Object.fromEntries(questionsFor({ family }).map((one) => [one.q, one.id]));
+  const questions = questionsFor({ family });
+  const asks = Object.fromEntries(questions.map((one) => [one.q, one.asks]));
+  const latest = of(newest).saved;
   const cues = [];
+  const said = new Set(); // what the host has said back
   let n = 0;
 
   const cue = (name, fields = {}) => cues.push({ cue: name, ...fields });
@@ -171,11 +198,14 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   }
   const host = (text, more) => say('host', text, more);
 
-  /** The guest answers with one of its own sentences, or says nothing. */
+  /** The guest answers with one of its own sentences, and the host has something to say about that. Or it says nothing. */
   function answer(q, mood) {
-    const id = asked[q];
+    const { id, kind, skip } = questions.find((one) => one.q === q);
     const line = lines[q]?.id === id && sentencesOf(texts[id])[lines[q].n];
-    if (line) say(id, line.text, { mood, from: { id, paragraph: line.paragraph } });
+    if (!line || skip.includes(line.paragraph)) return;
+    say(id, line.text, { mood, from: { id, paragraph: line.paragraph } });
+    const reply = kind !== 'feel' && backchat(kind, line.text, said);
+    if (reply) host(reply, { aside: true });
   }
 
   /** A paragraph as this copy has it. Copies can differ by a typo, and nobody says a word that isn't in them. */
@@ -189,10 +219,18 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
     return how && `Saved ${id === newest ? 'last ' : ''}${how}`;
   };
   const inFolder = [...copies, ...strangers].map(({ id }) => id);
+  const whole = lost[0]?.kind === 'paragraph';
+
+  // ---- what's coming
+  if (keeper) {
+    cue('tease', { id: keeper.id, seat: 3, holding: lost.map(({ key }) => key) });
+    say('announcer', `Tonight: ${whole ? some(lost.length, 'lost paragraph') : 'a paragraph with a secret'}!`);
+  }
 
   // ---- before the titles: the one everybody would have picked
   if (star) {
     cue('enter', { id: star.id, seat: 2, mood: 'smug', already: true });
+    if (keeper) say('announcer', `And a file that ${/final/i.test(star.name) ? 'swears' : 'thinks'} it's the final.`);
     cue('caption', { big: star.name, small: saved(star) });
     host(asks.claim);
     answer('claim', 'smug');
@@ -203,27 +241,28 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
 
   // ---- the folder
   cue('titles');
-  say('announcer', "It's Who's the Final? The ugly sweater special!");
-  cue('folder', { place, ids: inFolder });
-  host(`Your ${place ? `${place} ` : ''}folder has ${some(copies.length, 'cop')} of ${show.start ? `“${show.start}”` : 'the same thing'}. ${howMany(copies.length, show.saysFinal)}`.trim());
-  if (star && woke?.quiet >= WORTH_SAYING && woke.changed.some(({ id, isNew }) => isNew && id === star.id)) {
-    host(`I looked ${inWords(woke.quiet)} times. Nothing. Then somebody saved that one.`);
-  }
+  say('announcer', "Who's the Final? The ugly sweater special!");
+  const justCame = woke?.changed.some(({ id, isNew }) => isNew && id === star?.id);
+  cue('folder', { place, ids: inFolder, ...(justCame && { fresh: star.id }) });
+  if (justCame && woke.quiet >= WORTH_SAYING) cue('caption', { big: `The agent looked ${inWords(woke.quiet)} times. Nothing new.`, small: `Then somebody saved ${called(star)}` });
+  host(`${capital(some(copies.length, 'cop'))} of ${show.start ? `“${show.start}”` : 'the same thing'} in your ${place ? `${place} ` : ''}folder. ${howMany(copies.length, show.saysFinal)}`.trim());
 
   // ---- the results
   cue('sweater');
-  cue('caption', { big: 'The sweater', small: "One row for each copy. One stitch for each paragraph. A hole is one it hasn't got.", knit: {}, quick: true });
-  host('We compared every paragraph. My mother knitted the results.', { mood: 'proud', knit: {} });
+  cue('caption', { big: 'Each stitch is a paragraph', small: 'The same colour means the same words', knit: {} });
+  host('My mother knitted the evidence. A row for each copy.', { mood: 'proud', knit: {} });
 
   if (star) {
+    const row = { id: star.id };
     const since = sinceSplit(family, star.id, final.id);
-    if (since) cue('caption', { big: called(star), small: `Wrote ${some(since[0], 'word')} after the split. The final’s side wrote ${since[1]}.`, knit: { id: star.id }, quick: true });
-    host(reason(show, family), { knit: { id: star.id } });
+    if (since) cue('caption', { big: since[0] ? capital(some(since[0], 'new word')) : 'Not one new word', small: `Another copy has had ${since[1]} since`, knit: row });
+    host(`This row is you. ${reason(show, family, texts)}`, { knit: row });
     if (cut) {
-      const { by, saved: when } = of(cut.by);
+      const stitch = { ...row, columns: [cut.column] };
+      const by = of(cut.by).by ?? 'Somebody', day = onDay(of(cut.by).saved, zone, latest);
       const { paragraph, text } = ownWords(star.id, cut);
-      host(`${by ?? 'Somebody'} took something out${when ? ` on ${weekday(when, zone)}` : ''}. You've still got it in you.`, { knit: { id: star.id, columns: [cut.column] } });
-      cue('caption', { big: 'Cut on purpose', small: `Still in ${bare(star.name)}` });
+      cue('caption', { big: `Cut by ${by === 'Somebody' ? 'somebody' : by}${day}`, small: `Still in ${bare(star.name)}`, knit: stitch });
+      host(`${by} cut this bit${day}, and you've still got it.`, { knit: stitch });
       // The whole paragraph if it isn't long, because that's the moment. Otherwise how it ends.
       const says = text.split(/\s+/).length <= 30 ? text : sentencesOf([text]).filter(canBeSaid).at(-1)?.text;
       if (says) say(star.id, says, { mood: 'shock', from: { id: star.id, paragraph } });
@@ -247,10 +286,9 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
     if (!twin) cue('verdict', { id: second.id, final: false });
   }
   if (keeper) {
-    const gone = !here(keeper);
     cue('enter', { id: keeper.id, seat: 3, mood: 'cry', holding: lost.map(({ key }) => key) });
-    if (gone) cue('caption', { big: `${keeper.name}${keeper.saved ? `, as it was on ${weekday(keeper.saved, zone)}` : ''}`, small: `Saved over. Has ${some(lost.length, 'paragraph')} that ${lost.length > 1 ? 'are' : 'is'} in no file any more` });
-    else cue('caption', { big: keeper.name, small: lost[0].kind === 'paragraph' ? `Has ${some(lost.length, 'paragraph')} the final has never seen` : 'Rewrote a paragraph, and nobody told the final' });
+    if (here(keeper)) cue('caption', { big: keeper.name, small: whole ? `Has ${some(lost.length, 'paragraph')} the final has never seen` : 'Rewrote a paragraph, and nobody told the final' });
+    else cue('caption', { big: `${keeper.name}${keeper.saved ? `, as it was${onDay(keeper.saved, zone, latest)}` : ''}`, small: `Saved over. Has ${some(lost.length, 'paragraph')} that ${lost.length > 1 ? 'are' : 'is'} in no file any more` });
     host(asks.children);
     answer('children', 'cry');
   }
@@ -266,26 +304,25 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   cue('verdict', { id: final.id, final: true });
   const has = family.changes ? `Has ${family.carries[final.id]} of the family's ${family.changes} changes in it` : 'All the copies say the same';
   cue('caption', { big: final.name, small: `${family.sure ? 'The final' : 'Probably the final'}. ${has}` });
-  host(asks.found);
-  answer('found', 'shy');
 
   // ---- the paragraphs it never met
   if (lost.length) {
     const more = family.lost.filter(({ kind }) => kind === 'paragraph').length;
-    host(lost[0].kind === 'paragraph'
-      ? `You have ${some(more, 'paragraph')} you've never met.`
-      : `${lost[0].by ?? 'Somebody'} rewrote one of your paragraphs. Nobody told you.`, { knit: { id: lost[0].from, columns: lost.map(({ column }) => column) } });
+    host(`${called(final)}! ${whole ? `You have ${some(more, 'paragraph')} you've never met.` : `${lost[0].by ?? 'Somebody'} rewrote one of your paragraphs. Nobody told you.`}`);
     cue('reunion', { id: final.id, from: lost[0].from, keys: lost.map(({ key }) => key) });
     // One is read out. The others get their moment on the card, where you decide.
     const { text, ...from } = ownWords(lost[0].from, lost[0]);
     say(from.id, text, { mood: 'soft', key: lost[0].key, from });
     host(asks.feel);
     answer('feel', 'cry');
+    host(family.lost.length > 1 ? 'Do they go back in?' : 'Does it go back in?', { aside: true });
     cue('ask', { keys: family.lost.map(({ key }) => key) });
     if (place) cue('folder', { place, ids: inFolder, added: RESCUED, when: 'in' });
     host('Go home. Be one document.', { when: 'in' });
     host('Cold. Very cold. Go home.', { when: 'out' });
   } else {
+    host(asks.found);
+    answer('found', 'shy');
     host('And nobody lost a word. That never happens. Get off my stage.');
   }
 
@@ -297,7 +334,7 @@ function howMany(copies, saysFinal) {
   if (copies < 2) return '';
   if (!saysFinal) return 'Not one of them says which is the final.';
   if (saysFinal === 1) return "One of them says it's the final. We'll see about that.";
-  return `${saysFinal === copies ? 'All' : capital(inWords(saysFinal))} of them say they're the final.`;
+  return `${saysFinal === copies ? 'All of them' : capital(inWords(saysFinal))} say they're the final.`;
 }
 
 function credits({ family, final, zone }) {

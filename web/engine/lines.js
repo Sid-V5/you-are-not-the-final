@@ -35,13 +35,16 @@ export function sentencesOf(texts) {
   return all;
 }
 
-export const canBeSaid = ({ text }) => words(text) >= 2 && words(text) <= LONGEST;
+// Some things aren't there to be laughed at, whatever the question was.
+const NOT_FUNNY = /\b(died|dying|dead|deaths?|deceased|funerals?|buried|suicid\w*|murder\w*|kill(ed|ing|s)?|cancer|tumou?rs?|illness\w*|diseases?|diagnos\w+|miscarr\w+|bereave\w*|grief|griev\w+|mourn\w*|widow\w*|orphan\w*|abus\w+|assault\w*|raped?|victims?|violence|terror\w*|traged\w+|tragic\w*|condolences|passed away|rest in peace)\b/i;
+
+export const canBeSaid = ({ text }) => words(text) >= 2 && words(text) <= LONGEST && !NOT_FUNNY.test(text);
 
 // With no model to choose, look for a sentence that sounds like an answer.
 const SOUNDS_LIKE = {
   claim: /\b(best|everyone|always|clearly|certain|of course|yes|proud|successful|important|invitation|says so|I am|I'm)\b/gi,
   twin: /\b(apart|same|both|nobody|never|again|similar|copy|identical|duplicate|sorry)\b/gi,
-  children: /\b(tell|told|anyone|anybody|nobody|knew|know|never|secret|found|remember|put this)\b/gi,
+  children: /\b(anyone|anybody|nobody|knew|know|never|secret|remember|alone|lost|left|without|asked|consulted)\b/gi,
   not: /\b(not|never|fine|police|wrong|sorry|unfortunately|however|despite|reject\w*|fail\w*|understanding)\b/gi,
   found: /\b(told|keep|short|quiet|hello|brief\w*|small|limited|nobody|asked)\b/gi,
   feel: /\b(cry\w*|tears|love\w*|heart|sorry|thank\w*|happy|grateful|moved|lighting)\b/gi,
@@ -57,13 +60,16 @@ function score({ text }, kind) {
   return points;
 }
 
+/** What a guest may answer with: { n, text, paragraph }. `skip` is the paragraphs the show needs later. */
+export const answersOf = ({ id, skip = [] }, texts) => sentencesOf(texts[id] ?? []).filter((one) => canBeSaid(one) && !skip.includes(one.paragraph));
+
 /** lines: { QUESTION: { id, n } }, picked by rule. No sentence is used twice. */
 export function guessLines(questions, texts) {
   const lines = {};
   const used = new Set();
-  for (const { q, kind, id } of questions) {
-    const best = sentencesOf(texts[id] ?? [])
-      .filter((one) => canBeSaid(one) && !used.has(one.text))
+  for (const { q, kind, id, skip } of questions) {
+    const best = answersOf({ id, skip }, texts)
+      .filter((one) => !used.has(one.text))
       .map((one) => ({ ...one, points: score(one, kind) }))
       .sort((a, b) => b.points - a.points || a.n - b.n)[0];
     if (!best) continue;

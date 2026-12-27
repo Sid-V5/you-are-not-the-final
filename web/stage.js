@@ -73,6 +73,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   let babies = [];
   let listener; // who the host is talking to
   let staying; // the camera stays where it is for the next answer
+  let teaser; // somebody we've had a look at, but who hasn't come on yet
 
   // -------------------------------------------------------------- time
 
@@ -147,7 +148,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     const lap = holding.map((key, i) => put(holding.length > 1 ? i * 88 - 46 : -2, 96 + i * 4, cast.baby(key, { blanket: i ? '#ffb3d1' : '#8fd3ff', gone }), { turn: i ? 10 : -10, size: 0.72 })).join('');
     el.innerHTML = cast.guest({
       id: twinOf ?? id, tag: tags[id], mood, gone, outfit: person.outfit, stripes: stripesOf(id, mended),
-      arms: holding.length ? 'hold' : POSE[mood], extra: lap, ...(holding.length && { tagAt: 34 }), legs: person.at !== 'back' && person.at !== 'twin',
+      arms: holding.length ? 'hold' : POSE[mood], extra: lap, ...(holding.length && { tagAt: -112 }), legs: person.at !== 'back' && person.at !== 'twin',
     });
   }
 
@@ -177,7 +178,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   function dress() {
     people = new Map();
     babies = [];
-    listener = null;
+    listener = teaser = null;
     tags = tagsFor(show.family.copies, show.strangers);
     const all = (name) => show.cues.filter(({ cue }) => cue === name);
     // The final sits down in the end, so there has to be a chair next to whoever gives the paragraphs back.
@@ -277,7 +278,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   }
 
   /** The names in the folder, on a card. `added` is the one that has just been put there. */
-  function folder({ place, ids, added }) {
+  function folder({ place, ids, added, fresh }) {
     const files = ids.map((id) => ({ ...known(id), stranger: show.strangers.some((one) => one.id === id) }));
     const shown = files.length > IN_FOLDER ? files.slice(0, IN_FOLDER - 1) : files;
     const page = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2h14l6 6v18H2z" fill="#fff8e4" stroke="#1d1024" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 12h12M6 17h12M6 22h8" stroke="#b9ad98" stroke-width="2.5"/></svg>';
@@ -285,7 +286,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     const el = $('.listing');
     el.innerHTML = `<p>${safe(place ? `Your ${place} folder` : 'Your folder')}</p><ul>
       ${added ? `<li class="added">${page}<span><b>${safe(added)}</b><small>${put === 1 ? 'With the lost paragraph put back, as a tracked change' : `With ${put} lost paragraphs put back, as tracked changes`}</small></span></li>` : ''}
-      ${shown.map(({ name, stranger }) => `<li class="${stranger ? 'stranger' : /final/i.test(name) && !added ? 'says' : ''}">${page}<span>${safe(name)}</span></li>`).join('')}
+      ${shown.map(({ id, name, stranger }) => `<li class="${stranger ? 'stranger' : /final/i.test(name) && !added ? 'says' : ''}">${page}<span>${safe(name)}</span>${id === fresh ? '<em>new</em>' : ''}</li>`).join('')}
       ${files.length > shown.length ? `<li><span>and ${files.length - shown.length} more</span></li>` : ''}</ul>`;
     el.style.setProperty('--rows', Math.max(7, el.querySelectorAll('li').length + (added ? 1.6 : 0)));
     el.hidden = false;
@@ -394,12 +395,12 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       look('sign', 1.16);
       sound.sounds.theme();
       root.classList.add('titles');
-      await wait(1500);
-      setTimeout(() => { root.classList.remove('titles'); if (box === SHOTS.sign) look('wide'); }, 1300);
+      await wait(600);
+      setTimeout(() => { root.classList.remove('titles'); if (box === SHOTS.sign) look('wide'); }, 1700);
     },
 
-    async say(cue, before) {
-      const { who, text, mood, key, knit, reads } = cue;
+    async say(cue, before, next) {
+      const { who, text, mood, key, knit, reads, aside } = cue;
       const guest = who !== 'host' && who !== 'announcer' && !key;
       const voiceOver = people.get(listener)?.at === 'back' || !$('.listing').hidden; // the picture stays where it is
       let reaction;
@@ -412,12 +413,13 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       }
       if (knit) inspect(knit);
       else if (key) look('reunion');
+      else if (aside) { /* We want to see their face. */ }
       else if (who === 'host' && !voiceOver) look('host');
       else if (guest && !staying) watch(who);
       if (who === 'host') {
         point(listener || mood === 'shout' ? 'point' : 'open');
         // A long question gets a look at whoever has to answer it.
-        if (listener && !knit && !voiceOver && text.length > 40) reaction = setTimeout(() => watch(listener), 1500);
+        if (listener && !knit && !aside && !voiceOver && text.length > 40) reaction = setTimeout(() => watch(listener), 1500);
       }
       if (guest) {
         feel(who, mood);
@@ -427,13 +429,32 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       clearTimeout(reaction);
       if (guest) {
         staying = false;
-        crowd({ cry: 'aww', shy: 'aww' }[mood] ?? 'laugh');
-        await wait(450);
+        // If the host has something to say about that, he gets the laugh.
+        const sound = { cry: 'aww', shy: 'aww' }[mood] ?? (next?.aside ? null : 'laugh');
+        if (sound) crowd(sound);
+        await wait(next?.aside ? 120 : 420);
+      } else if (aside && before?.cue === 'say') {
+        crowd('laugh');
+        await wait(260);
       }
-      await wait(80);
+      await wait(key ? 700 : 70); // nobody talks over the end of that one
+    },
+
+    /** A look at somebody who comes on later. */
+    async tease({ id, seat, holding }) {
+      teaser = bring(id, seat, 'cry', holding);
+      watch(id);
+      strip('Coming up');
+      crowd('aww');
+      await wait(200);
     },
 
     async enter({ id, seat, mood, holding = [], already }) {
+      if (teaser) {
+        teaser.el.innerHTML = '';
+        people.delete(teaser.id);
+        teaser = null;
+      }
       const person = bring(id, seat, mood, holding);
       const { gone } = known(id);
       listener = id;
@@ -442,15 +463,15 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       if (already) {
         look('wide', 1.1);
         crowd('applause');
-        await wait(500);
+        await wait(450);
         watch(id);
-        return wait(300);
+        return wait(100);
       }
       watch(id);
       if (gone) {
         // Somebody saved over this one, so it comes through the wall.
         sound.sounds.spook();
-        await move(person.el, [{ transform: 'translate(150px, -120px) scale(.86)', opacity: 0 }, { transform: 'translate(-34px, -46px)', opacity: 0.4, offset: 0.4 }, { transform: 'translate(22px, -14px)', opacity: 0.7, offset: 0.72 }, { transform: 'none', opacity: 1 }], 1500, 'ease-in-out');
+        await move(person.el, [{ transform: 'translate(150px, -120px) scale(.86)', opacity: 0 }, { transform: 'translate(-34px, -46px)', opacity: 0.4, offset: 0.4 }, { transform: 'translate(22px, -14px)', opacity: 0.7, offset: 0.72 }, { transform: 'none', opacity: 1 }], 1000, 'ease-in-out');
       } else {
         sound.sounds.whoosh();
         await move(person.el, [{ transform: 'translate(520px, -30px) rotate(24deg)' }, { transform: 'translate(120px, -190px) rotate(8deg)', offset: 0.6 }, { transform: 'none' }], 520, 'ease-in');
@@ -460,13 +481,13 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       if (holding.length) crowd(gone ? 'gasp' : 'aww');
     },
 
-    async caption({ big, small, knit, quick }) {
+    async caption({ big, small, knit }) {
       if (knit) {
         inspect(knit);
         $('.line').hidden = true;
       }
       strip(big, small, knit);
-      await wait(quick ? 1500 : knit ? 2300 : 300);
+      await wait(knit ? 450 : 250);
     },
 
     async folder(cue) {
@@ -483,7 +504,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       else {
         for (const one of rows) {
           sound.sounds.click();
-          await move(one, [{ transform: 'translateX(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 70);
+          await move(one, [{ transform: 'translateX(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 45);
         }
       }
       await wait(added ? 500 : 200);
@@ -519,16 +540,16 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         sound.sounds.stamp();
         shake();
         sound.sounds.sting();
-        await wait(700);
+        await wait(600);
         crowd('gasp');
-        await wait(500);
+        await wait(450);
       } else {
         stamp(id, show.family.sure ? ['THE FINAL'] : ['PROBABLY', 'THE FINAL'], '#0b8f4d');
         sound.sounds.stamp();
         shake();
         confetti();
         crowd('fanfare');
-        await wait(1300);
+        await wait(1100);
       }
     },
 
@@ -544,7 +565,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       sound.sounds.crash();
       shake();
       crowd('laugh');
-      await wait(1000);
+      await wait(750);
     },
 
     async find({ id }) {
@@ -559,15 +580,15 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       const person = bring(id, 'back', 'shy');
       // Until the light gets there it's one more dark shape in the back row.
       person.el.innerHTML = put(0, 84, cast.CROWD.page(96));
-      await move(light, [[380, 900], [1230, 880], [1090, 1080], [500, 1070], [x, 1070]].map(at), 2000, 'ease-in-out');
-      await wait(250);
+      await move(light, [[380, 900], [1230, 880], [1090, 1080], [500, 1070], [x, 1070]].map(at), 1700, 'ease-in-out');
+      await wait(150);
       watch(id);
       await move(person.el, [{ transform: 'none' }, { transform: 'scale(.02, 1)' }], 150, 'ease-in');
       draw(person);
       sound.sounds.pop();
       await move(person.el, [{ transform: 'scale(.02, 1)' }, { transform: 'scale(1.06, 1)', offset: 0.7 }, { transform: 'none' }], 230);
       listener = id;
-      await wait(350);
+      await wait(200);
     },
 
     async reunion({ id, from, keys }) {
@@ -637,11 +658,17 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       look('wide', 1.03);
       point('open');
       const el = $('.credits');
-      el.innerHTML = `<ol>${lines.map((one) => `<li>${safe(one)}</li>`).join('')}</ol>`;
+      // Only what really took part.
+      const crew = [
+        show.model && 'Casting: Google Gemini', Object.keys(show.voices ?? {}).length > 0 && 'Voices: Deepgram',
+        show.kind === 'real' && 'Filing: Box', show.kind === 'real' && 'Night watch: one Fly.io Sprite, asleep nearly all the time',
+      ].filter(Boolean);
+      const all = [...lines, ...crew];
+      el.innerHTML = `<ol>${all.map((one) => `<li>${safe(one)}</li>`).join('')}</ol>`;
       el.hidden = false;
       if (!run.fast) sound.sounds.theme();
       confetti(4200);
-      await wait(1200 + lines.length * 1100);
+      await wait(1200 + all.length * 950);
       el.hidden = true;
     },
   };
@@ -702,7 +729,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         if (i === from) mine.fast = false;
         if (cue.when && cue.when !== (mine.back?.length === 0 ? 'out' : 'in')) continue;
         if (cue.cue === 'ask' && mine.fast) mine.hurry = new Promise((done) => { hurryUp = done; });
-        await cues[cue.cue]?.(cue, before);
+        await cues[cue.cue]?.(cue, before, show.cues[i + 1]);
         before = cue;
         const next = show.voices?.[(cue.n ?? 0) + 3];
         if (next) sound.prepare(show.base + next.file);

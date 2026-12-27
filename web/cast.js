@@ -138,7 +138,7 @@ const ARMS = {
   rest: [['M-90 46q-46 20-34 58', [-122, 112, 20]], ['M90 40q48 18 30 58', [118, 106, -20]]],
   up: [['M-90 46q-66-52-30-134', [-120, -100, -10]], ['M90 46q66-52 30-134', [120, -100, 10]]],
   hips: [['M-90 42q-66 24-14 66', [-96, 112, 60]], ['M90 42q66 24 14 66', [96, 112, -60]]],
-  hold: [['M-90 42q-44 30 20 60', [-62, 106, 40]], ['M90 42q44 36-32 64', [50, 110, -40]]],
+  hold: [['M-90 42q-52 58 10 100', [-72, 146, 30]], ['M90 42q52 58-10 100', [72, 148, -30]]],
   shy: [['M-90 42q-30 50 54 46', [-30, 88, 70]], ['M90 42q34 54-50 52', [34, 94, -70]]],
   out: [['M-90 44q-60-8-88-54', [-184, -22, -50]], ['M90 44q60-8 88-54', [184, -22, 50]]],
 };
@@ -152,7 +152,7 @@ export function guest({ id, tag, mood = 'proud', outfit = 'none', arms = 'rest',
   return `<g class="person${gone ? ' ghost' : ''}" data-id="${safe(id)}">
     ${legs && !gone ? `<g class="legs">${line('M-36 118q-10 48-36 62t-8 70', 12)}${line('M36 118q10 48 36 62t8 70', 12)}${shoe(-86, 254, -1)}${shoe(86, 254, 1)}</g>` : ''}
     <g class="body">${sheet(random, PAGE, gone)}${stripes.length ? pullover(stripes) : print(random, 44, 5, 140, -74)}${OUTFITS[outfit]?.() ?? ''}
-      <g class="face" transform="translate(-4 -44)">${face(mood)}</g>${badge(tag, { y: tagAt })}${extra}
+      <g class="face" transform="translate(-4 -44)">${face(mood)}</g>${extra}${badge(tag, { y: tagAt })}
       <g class="arms">${bothArms(ARMS[arms] ?? ARMS.rest, colours, 13)}</g></g></g>`;
 }
 

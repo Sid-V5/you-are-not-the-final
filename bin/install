@@ -1,0 +1,70 @@
+#!/bin/bash
+# Sets up a Sprite: sudo bin/install, from wherever the program was copied to. It makes the user
+# called show, puts the program in /opt/show owned by root, and prints what to do next.
+# Safe to run again: it never writes over anything in /home/show.
+set -euo pipefail
+
+stop() { echo "$1" >&2; exit 1; }
+
+(($# == 0)) || stop "Usage: sudo bin/install"
+((EUID == 0)) || stop "Run this as root: sudo bin/install"
+for tool in useradd runuser sudo; do
+  command -v "$tool" >/dev/null || stop "This Sprite has no $tool."
+done
+
+from=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+to=/opt/show
+if [[ $from != "$to" ]]; then
+  mkdir -p "$to"
+  # Old copies of these go first, so nothing that has since been deleted stays behind.
+  for part in bin lib web desk demo tools server.mjs desk.mjs package.json; do
+    [[ -e $from/$part ]] || continue
+    rm -rf "${to:?}/$part"
+    cp -R "$from/$part" "$to/$part"
+  done
+fi
+
+id show >/dev/null 2>&1 || useradd --create-home --home-dir /home/show --shell /usr/sbin/nologin show
+install -d -m 700 -o show -g "$(id -gn show)" /home/show
+
+chown -R root:root "$to"
+chmod -R u=rwX,go=rX "$to"
+chmod 755 "$to"/bin/{look,start,install}
+
+# One name for node, whoever is asking.
+node=$(command -v node || runuser -l sprite -c 'command -v node' || true)
+[[ -n $node ]] || stop "This Sprite has no node."
+node=$(readlink -f "$node")
+if [[ $node != "$to/bin/node" ]]; then
+  ln -sfn "$node" "$to/bin/node"
+  if ! runuser -u show -- "$to/bin/node" --version >/dev/null 2>&1; then
+    rm "$to/bin/node" # it lives in a folder that only one user can open, so take a copy
+    install -m 755 "$node" "$to/bin/node"
+  fi
+fi
+
+name=$(hostname)
+api="https://api.sprites.dev/v1/sprites/$name"
+call="curl -X PUT -H \"Authorization: Bearer \$SPRITES_TOKEN\" -H 'Sprites-Api-Version: 2026-12-01' -H 'Content-Type: application/json'"
+
+cat <<NEXT
+
+Installed in $to. Now, from your own computer (not from here), with SPRITES_TOKEN set:
+
+The public page, on port 8080:
+$call \\
+  $api/services/http \\
+  -d '{"process":{"argv":["sudo","$to/bin/start","server.mjs"]},"restart":"always","endpoint":{"port":8080,"protocol":"http"}}'
+
+Your private desk, on port 8081:
+$call \\
+  $api/services/desk \\
+  -d '{"process":{"argv":["sudo","$to/bin/start","desk.mjs"]},"restart":"always","endpoint":{"port":8081,"protocol":"http"}}'
+
+A look every quarter of an hour, after which the Sprite goes back to sleep:
+$call \\
+  $api/automations/look \\
+  -d '{"when":{"type":"cron","expression":"*/15 * * * *","timezone":"Europe/London"},"action":{"type":"exec","argv":["sudo","$to/bin/look"],"timeout":300,"after":"sleep_if_woken"}}'
+
+Then connect Box, Google Gemini and Deepgram to this Sprite, open your desk and choose a folder.
+NEXT

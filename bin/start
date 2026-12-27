@@ -1,0 +1,10 @@
+#!/bin/bash
+# Starts one of the two pages as the user called show: start server.mjs or start desk.mjs, as root.
+set -euo pipefail
+case ${1:-} in
+  server.mjs | desk.mjs) ;;
+  *) echo "Usage: start server.mjs|desk.mjs" >&2; exit 1 ;;
+esac
+((EUID == 0)) || exec sudo -n /opt/show/bin/start "$1"
+cd /
+exec runuser -u show -- env -i HOME=/home/show PATH=/usr/bin:/bin /opt/show/bin/node "/opt/show/$1"

@@ -1,0 +1,13 @@
+{
+  "name": "you-are-not-the-final",
+  "version": "1.0.0",
+  "description": "A trashy talk show works out which copy in your Box folder is really the final.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "rehearse": "node tools/rehearse.mjs"
+  }
+}

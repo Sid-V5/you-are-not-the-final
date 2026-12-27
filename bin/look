@@ -1,0 +1,17 @@
+#!/bin/bash
+# One look in the folder, as the user called show. The automation runs this as the user sprite
+# (or with sudo), so it steps down to show before anything else happens.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+
+# On a Sprite that has been set up, only show may do this. In a copy of the code, just run it.
+if [[ $here == /opt/show && $(id -un) != show ]]; then
+  ((EUID == 0)) || exec sudo -n "$here/bin/look"
+  cd /
+  # env -i: nothing of the caller's environment comes along.
+  exec runuser -u show -- env -i HOME=/home/show PATH=/usr/bin:/bin "$here/bin/look"
+fi
+
+node=$here/bin/node
+[[ -x $node ]] || node=node
+exec "$node" "$here/lib/agent.mjs"

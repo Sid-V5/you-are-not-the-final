@@ -1,0 +1,13 @@
+/* What the desk adds to page.css */
+.guide ul, .picker ul { margin: 0; padding: 0; list-style: none; }
+.guide, .folder, .wrong { width: 100%; }
+.guide li { display: grid; grid-template-columns: 1fr auto; gap: 2px 18px; align-items: center; padding: 12px 0; border-bottom: 3px dashed #1d102433; }
+.guide li:last-child { border: 0; }
+.guide b { font: 400 21px/1.25 Marker, cursive; overflow-wrap: anywhere; }
+.guide span, .guide small { grid-column: 1; }
+.guide small { font-size: 15px; color: #6a4a63; }
+.guide button { grid-area: 1 / 2 / 4 / 3; }
+.picker { margin-top: 16px; }
+.picker li { display: flex; flex-wrap: wrap; gap: 10px; padding: 7px 0; }
+.wrong select { max-width: 100%; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); font: 800 italic 18px/1.2 Barlow, sans-serif; }
+.wrong label { display: block; margin-bottom: 14px; }

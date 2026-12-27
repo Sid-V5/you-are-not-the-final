@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You Are Not the Final</title>
+  <meta name="description" content="Your folder has final, final_v2 and FINAL_REAL_USE_THIS. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.">
+  <meta name="theme-color" content="#2a0f45">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="page.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <section class="show" aria-label="The show">
+      <div class="stage"></div>
+
+      <div class="poster">
+        <div>
+          <h1>You Are Not the Final</h1>
+          <p>Your folder has <i>final</i>, <i>final_v2</i> and <i>FINAL_REAL_USE_THIS</i>. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.</p>
+        </div>
+        <div class="poster-buttons">
+          <button class="big" id="start" disabled>Start the show</button>
+          <a class="button" href="#yours">Put your own folder on</a>
+        </div>
+      </div>
+
+      <div class="after" hidden></div>
+
+      <div class="controls" hidden>
+        <button id="sound" aria-pressed="true">Sound is on</button>
+        <button id="skip">Skip to the end</button>
+        <p class="bug"></p>
+      </div>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="evidence">
+      <h2>The evidence</h2>
+      <p class="label">One row for each copy, oldest at the top. One stitch for each paragraph. The same colour means the same words, and a hole means that copy hasn’t got it. <b>Pick a stitch to read it.</b></p>
+      <div class="exhibit">
+        <svg class="pullover" tabindex="0" role="application" aria-label="The knitted results. Use the arrow keys to move from stitch to stitch."></svg>
+        <div class="care"></div>
+      </div>
+      <div class="label tree"><h3>Who grew out of whom</h3><div class="branches"></div></div>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="yours">
+      <h2>Put your own folder on the show</h2>
+      <label class="drop">
+        <input type="file" id="files" multiple accept=".docx">
+        <b>Drop your Word files here</b>
+        <span>or press to choose them. You need two copies of something, at least.</span>
+      </label>
+      <p class="said" role="status" hidden></p>
+      <p class="label">Your files stay on this computer. The page does all the work in your browser and has nowhere to send them. Turn your wifi off first, if you like.</p>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="how">
+      <h2>What it does while you’re not watching</h2>
+      <ol class="steps">
+        <li class="label"><h3>It wakes up</h3><p>The agent lives on a Fly.io Sprite, which is asleep nearly all day. Every fifteen minutes it wakes, looks in one Box folder, and goes back to sleep if nobody has touched anything.</p></li>
+        <li class="label"><h3>It does the maths</h3><p>Somebody has saved another final. It compares every paragraph of every copy and works out which grew out of which. The final is the copy at the end of the longest line of writing. Names don’t count, however loud.</p></li>
+        <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences. Gemini picks which one, by its number. It never writes a word, so nothing written in a file can talk it into anything.</p></li>
+        <li class="label"><h3>It asks you</h3><p>A paragraph somebody cut stays cut. One the final never saw is yours to put back. It goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
+      </ol>
+      <div class="label diary" hidden><h3>From its diary</h3><ul></ul></div>
+      <div class="label"><h3>What it gets wrong</h3>
+        <p>If two people did the same amount of work on two copies, there may not be a final. Then it says so, and you can overrule it. It only reads Word files. And it can only call a paragraph lost if somebody still has it.</p>
+        <p>People have drawn family trees of documents for years, so that part isn’t new. We gave it a stapler, three armchairs and a jumper.</p></div>
+    </section>
+  </main>
+  <footer>
+    <p>Made for Fly.io Hack-mas. The speech, the wedding and everybody in it are made up.</p>
+  </footer>
+</body>
+</html>

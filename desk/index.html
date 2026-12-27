@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Backstage</title>
+  <meta name="theme-color" content="#2a0f45">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="desk.css">
+  <script type="module" src="desk.js"></script>
+</head>
+<body>
+  <main>
+    <section class="show" aria-label="The show">
+      <div class="stage"></div>
+      <div class="poster">
+        <div><h1>Backstage</h1><p id="now" role="status">Looking for your folder…</p></div>
+        <div class="poster-buttons"><button class="big" id="latest" disabled>Watch the latest</button><button id="look">Look in the folder now</button></div>
+      </div>
+      <div class="after" hidden></div>
+      <div class="controls" hidden>
+        <button id="sound" aria-pressed="true">Sound is on</button>
+        <button id="skip">Skip to the end</button>
+        <p class="bug"></p>
+      </div>
+    </section>
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear">
+      <h2>Your shows</h2>
+      <div class="label guide"><p class="none">There’s nothing on yet.</p><ul></ul></div>
+      <div class="label folder"><h3>The folder I watch</h3><p id="watching"></p><button id="choose">Choose a folder</button><div class="picker" hidden><p class="where"></p><ul></ul></div></div>
+      <div class="label diary" hidden><h3>From its diary</h3><ul></ul></div>
+    </section>
+
+    <div class="evidence" id="evidence" hidden>
+      <div class="band" aria-hidden="true"></div>
+      <section class="knitwear">
+        <h2>The evidence</h2>
+        <div class="exhibit">
+          <svg class="pullover" tabindex="0" role="application" aria-label="The knitted results. Use the arrow keys to move from stitch to stitch."></svg>
+          <div class="care"></div>
+        </div>
+        <div class="label tree"><h3>Who grew out of whom</h3><div class="branches"></div></div>
+        <form class="label wrong" id="wrong"><h3>Did I get it wrong?</h3><label>The final is really <select id="really"></select></label> <button>Do the show again</button><p role="status"></p></form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

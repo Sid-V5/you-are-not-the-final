@@ -1,0 +1,89 @@
+// The stage with its buttons, as both pages use it: the public one, and your private desk.
+import { layOut } from './evidence.js';
+import * as sound from './sound.js';
+import { createStage } from './stage.js';
+
+const $ = (selector) => document.querySelector(selector);
+
+/** onAsk and onEnd are the stage's. `bug` gives the small print for a show: what it is and when it was made. */
+export function createPlayer({ onAsk, onEnd, bug }) {
+  const stage = createStage($('.stage'), {
+    onAsk,
+    onEnd(show) {
+      $('.controls').hidden = true;
+      onEnd(show);
+    },
+  });
+
+  function put(show) {
+    $('.bug').textContent = bug(show);
+    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, show);
+  }
+
+  $('#skip').onclick = () => stage.skip();
+  $('#sound').onclick = ({ currentTarget: button }) => {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', on);
+    button.textContent = on ? 'Sound is on' : 'Sound is off';
+    sound.setSound(on);
+  };
+
+  return {
+    /** Everybody in their seats, behind the poster. */
+    pose(show) {
+      stage.pose(show);
+      put(show);
+    },
+    play(show) {
+      sound.wake();
+      put(show);
+      $('.poster').hidden = true;
+      $('.after').hidden = true;
+      $('.ask')?.remove();
+      $('.controls').hidden = false;
+      $('.show').scrollIntoView({ block: 'start' });
+      $('#skip').focus({ preventScroll: true });
+      stage.play(show);
+    },
+  };
+}
+
+/** The panel at the end of a show. `buttons` are [words, what it does] or [words, address]; the first is the big one. */
+export function finish({ heading, what, buttons, aside }) {
+  const box = $('.after');
+  box.innerHTML = '<h2></h2><p class="what"></p><div class="after-buttons"></div><p class="aside" role="status"></p>';
+  box.querySelector('h2').textContent = heading;
+  box.querySelector('.what').textContent = what;
+  box.querySelector('.aside').textContent = aside;
+  const trouble = (error) => { box.querySelector('.aside').textContent = error.message; };
+  box.querySelector('.after-buttons').append(...buttons.filter(Boolean).map(([words, does], i) => {
+    const button = document.createElement(typeof does === 'string' ? 'a' : 'button');
+    button.textContent = words;
+    button.className = i ? 'button' : 'big button';
+    if (typeof does === 'string') button.href = does;
+    else button.onclick = async () => { await Promise.resolve().then(does).catch(trouble); };
+    return button;
+  }));
+  box.hidden = false;
+  box.querySelector('.button').focus({ preventScroll: true });
+}
+
+const DID = {
+  looked: ({ files, note }) => `Looked at ${files} file${files === 1 ? '' : 's'}. ${note ?? 'Nobody had touched anything.'}`,
+  made: ({ number }) => `Made show ${number}.`,
+  'put back': ({ count }) => `Put ${count === 1 ? 'a lost paragraph' : 'the lost paragraphs'} back.`,
+  'slept badly': ({ why }) => `Slept badly. ${why ?? ''}`.trim(),
+};
+const when = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** The agent's diary. It comes oldest first, and is shown the other way up. */
+export function writeDiary(entries) {
+  $('.diary ul').replaceChildren(...entries.slice(-8).reverse().map((entry) => {
+    const [line, time, words] = ['li', 'time', 'span'].map((name) => document.createElement(name));
+    time.textContent = when.format(new Date(entry.at));
+    words.textContent = ` ${DID[entry.did]?.(entry) ?? ''}`;
+    line.append(time, words);
+    return line;
+  }));
+  $('.diary').hidden = !entries.length;
+}

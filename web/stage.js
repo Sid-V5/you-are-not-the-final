@@ -106,6 +106,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     // The knitting only hangs in front of the guests, and it's only dark, while we are looking at that.
     layer('evidence').classList.toggle('away', !(shot === 'evidence' || shot.knit));
     layer('dark').classList.toggle('away', !(shot === 'crowd' || shot.dark));
+    if (aboutKnitting && shot !== 'evidence' && !shot.knit) strip();
     aim();
     slow?.cancel();
     if (!calm.matches && push !== 1) slow = studio.animate([{ transform: 'none' }, { transform: `scale(${push})` }], { duration: 6500, fill: 'forwards', easing: 'linear' });
@@ -178,8 +179,10 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
   // -------------------------------------------------------------- words on the screen
 
-  function strip(big, small) {
+  let aboutKnitting = false; // then the strip goes when the camera does
+  function strip(big, small, knit) {
     const el = $('.strip');
+    aboutKnitting = Boolean(big && knit);
     el.hidden = !big;
     if (!big) return;
     el.querySelector('b').textContent = big;
@@ -329,9 +332,9 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       if (guest) {
         staying = false;
         crowd({ cry: 'aww', shy: 'aww' }[mood] ?? 'laugh');
-        await wait(650);
+        await wait(450);
       }
-      await wait(110);
+      await wait(80);
     },
 
     async enter({ id, seat, mood, holding = [] }) {
@@ -354,8 +357,8 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         inspect(knit);
         $('.line').hidden = true;
       }
-      strip(big, small);
-      await wait(knit ? 3000 : 300);
+      strip(big, small, knit);
+      await wait(knit ? 2300 : 300);
     },
 
     async twin({ id, of }) {
@@ -377,7 +380,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       const hanger = layer('evidence').querySelector('.hang');
       await move(hanger, [{ transform: 'translate(0, -680px)' }, { transform: 'translate(0, 24px) rotate(1.6deg)', offset: 0.75 }, { transform: 'none' }], 1050, 'cubic-bezier(.3,.1,.3,1)');
       crowd('gasp');
-      await wait(900);
+      await wait(400);
     },
 
     async off({ id }) {
@@ -477,7 +480,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       reset($(`[data-place="${seat}"]`)?.closest('.tip'));
       for (const [other, { at, el }] of people) if (at === seat || at === 'back') { el.innerHTML = ''; people.delete(other); }
       bring(id, seat, 'shy');
-      if (giver) { giver.holding = []; feel(from, 'soft'); draw(giver); }
+      if (giver) { reset(giver.el.closest('.tip')); giver.holding = []; feel(from, 'soft'); draw(giver); }
       const [x, y] = PLACES[seat];
       const [startX] = giver ? giver.place : [1720];
       const small = 0.88;

@@ -78,22 +78,25 @@ export function castShow({ family, strangers = [] }) {
   const twin = family.copies.find(({ twinOf }) => twinOf && twinOf === second?.id);
   const cut = family.cut.filter(({ stillIn }) => stillIn.includes(star.id)).sort((a, b) => b.text.length - a.text.length)[0];
 
+  // What the host calls a copy: "FINAL_FINAL" sounds like a name, but "new" on its own doesn't.
+  const tags = tagsFor(family.copies, strangers);
+  const called = ({ id, name }) => (/final/i.test(tags[id]) ? tags[id] : bare(name));
+
   return {
-    final, star, second, keeper, twin, cut, lost, of, parent,
+    final, star, second, keeper, twin, cut, lost, of, parent, called,
     stranger: strangers[0],
     start: commonStart(family.copies),
     saysFinal: family.copies.filter(({ name }) => /final/i.test(name)).length,
-    tag: tagsFor(family.copies, strangers),
   };
 }
 
 // ---------------------------------------------------------------- the host's questions
 
-function claim({ star, tag }, family) {
+function claim({ star, called }, family) {
   const words = INSISTS.filter(([pattern]) => pattern.test(star.name)).map(([, word]) => word).slice(0, 3);
   if (words.length > 1) return `${words.join('. ')}. So. Are you the final?`;
   if (star.id === family.newest) return 'You were saved last. So. Are you the final?';
-  return `You're called ${tag[star.id]}. So. Are you the final?`;
+  return `You're called ${called(star)}. So. Are you the final?`;
 }
 
 const small = (lost) => (lost.length > 1 ? 'And who are these little ones?' : 'And who is this little one?');
@@ -101,16 +104,16 @@ const small = (lost) => (lost.length > 1 ? 'And who are these little ones?' : 'A
 /** Everything the host asks a guest: [{ q, kind, asks, id }]. */
 export function questionsFor({ family, strangers = [] }) {
   const show = castShow({ family, strangers });
-  const { star, second, twin, keeper, stranger, final, lost, cut, tag } = show;
+  const { star, second, twin, keeper, stranger, final, lost, cut, called } = show;
   const on = [
     star && { q: 'claim', kind: 'claim', id: star.id, asks: claim(show, family) },
     second && (twin
-      ? { q: 'second', kind: 'twin', id: second.id, asks: `And you're ${tag[second.id]}. Then who's this?` }
-      : { q: 'second', kind: 'claim', id: second.id, asks: `And you're ${tag[second.id]}. So you're the final as well?` }),
-    keeper && { q: 'children', kind: 'children', id: keeper.id, asks: small(lost) },
+      ? { q: 'second', kind: 'twin', id: second.id, asks: `And you're ${called(second)}. Then who's this?` }
+      : { q: 'second', kind: 'claim', id: second.id, asks: `And you're ${called(second)}. So you're the final as well?` }),
     stranger && { q: 'stranger', kind: 'stranger', id: stranger.id, asks: "You don't share one sentence with anybody here. What are you?" },
+    keeper && { q: 'children', kind: 'children', id: keeper.id, asks: small(lost) },
     star && !cut && { q: 'not', kind: 'not', id: star.id, asks: 'You are NOT the final!' },
-    { q: 'found', kind: 'found', id: final.id, asks: `${tag[final.id]}. Why didn't you say something?` },
+    { q: 'found', kind: 'found', id: final.id, asks: `${called(final)}. Why didn't you say something?` },
     lost.length > 0 && { q: 'feel', kind: 'feel', id: final.id, asks: 'How do you feel?' },
   ];
   return on.filter(Boolean);
@@ -124,7 +127,7 @@ export function questionsFor({ family, strangers = [] }) {
  */
 export function writeShow({ family, strangers = [], texts, lines = {}, zone }) {
   const show = castShow({ family, strangers });
-  const { final, star, second, twin, keeper, stranger, cut, lost, of, parent, tag } = show;
+  const { final, star, second, twin, keeper, stranger, cut, lost, of, parent, called } = show;
   const asks = Object.fromEntries(questionsFor({ family, strangers }).map((one) => [one.q, one]));
   const cues = [];
   let n = 0;
@@ -177,6 +180,13 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone }) {
     }
     answer('second', twin ? 'shock' : 'proud');
   }
+  if (stranger) {
+    cue('enter', { id: stranger.id, seat: 0, mood: 'proud' });
+    cue('caption', { big: stranger.name, small: [stranger.by && `By ${stranger.by}`, 'Related to nobody'].filter(Boolean).join('. ') });
+    host(asks.stranger.asks);
+    answer('stranger', 'smug');
+    cue('off', { id: stranger.id });
+  }
   if (keeper) {
     cue('enter', { id: keeper.id, seat: 3, mood: 'cry', holding: lost.map(({ key }) => key) });
     cue('caption', { big: keeper.name, small: lost[0].kind === 'paragraph'
@@ -189,19 +199,11 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone }) {
   // ---- the results
   host('We tested every paragraph. The results are in.');
   cue('jumper');
-  host('My mother knitted them.', 'proud');
   cue('caption', { big: 'The results', small: "One row for each copy. One stitch for each paragraph. A hole is one it hasn't got.", knit: {} });
-
-  if (stranger) {
-    cue('enter', { id: stranger.id, seat: 0, mood: 'proud' });
-    cue('caption', { big: stranger.name, small: [stranger.by && `By ${stranger.by}`, 'Related to nobody'].filter(Boolean).join('. ') });
-    host(asks.stranger.asks);
-    answer('stranger', 'smug');
-    cue('off', { id: stranger.id });
-  }
+  say('host', 'My mother knitted them.', { mood: 'proud', knit: {} });
 
   if (star) {
-    host(star.id === family.newest ? `${tag[star.id]}. You were saved last. Everybody thinks it's you.` : `${tag[star.id]}. You've got the loudest name in the building.`);
+    host(`${called(star)}. ${star.id === family.newest ? "You were saved last. Everybody thinks it's you." : "You've got the loudest name in the building."}`);
     cue('roll', { knit: { id: star.id } });
     say('host', 'The knitwear says...', { knit: { id: star.id } });
     host('You are NOT the final!', 'shout');

@@ -22,7 +22,7 @@ export const copies = [
       'The dictionary defines marriage as the legally recognised union of two people.',
       'I have known Dan for nineteen years.',
       'We met on the first day of school, when he ate my sandwich and blamed a seagull.',
-      'Some of you have asked about Amsterdam. All I can say is that the swan was fine and the police were very understading.',
+      'Some of you have asked about Amsterdam. The swan was fine, and the police were very understading.',
       'TODO: say something nice about Priya.',
       'Please raise your glasses to Priya and Dan.',
     ],
@@ -86,7 +86,7 @@ export const copies = [
   {
     file: 'Best man speech_FINAL_REAL_USE_THIS.docx', from: 'Best man speech_final.docx', by: 'Tom', saved: '2026-05-23T07:20:00Z', saves: 20, minutes: 172,
     edits: [
-      change('Some of you', 'Some of you have asked about Amsterdam. All I can say is that the swan was fine and the police were very understanding.'),
+      change('Some of you', 'Some of you have asked about Amsterdam. The swan was fine, and the police were very understanding.'),
     ],
   },
   {

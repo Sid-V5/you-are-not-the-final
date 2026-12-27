@@ -105,7 +105,7 @@ const row = (people, y, size) => people.map(([x, kind, height], i) => put(x, y, 
 const seats = (y, height) => `<path d="M-900 ${y}h3400v${height}h-3400z" fill="#1d0a33"/>` + many(26, (i) => `<rect x="${-900 + i * 130 + 6}" y="${y - 26}" width="118" height="60" rx="22" fill="#3a1562" stroke="#1d0a33" stroke-width="5"/>`);
 
 /** quiet is drawn into the last row by the stage: the copies that never asked to be on. */
-export const audience = (quietFirst, quietLast) => `<g class="audience"><g>${row(FIRST, 930, 0.95)}${quietFirst}</g>${seats(930, 190)}<g>${row(LAST, BACK_ROW.y, 1.35)}${quietLast}</g>${seats(BACK_ROW.y, 500)}</g>`;
+export const audience = (quietFirst, quietLast) => `<g class="audience"><g>${row(FIRST, 930, 0.95)}${quietFirst}</g>${seats(930, 190)}<g>${row(LAST, BACK_ROW.y, 1.35)}${quietLast}</g>${seats(BACK_ROW.y, 1800)}</g>`;
 
 /** The dark, with one round hole in it. */
 export const spotlight = () => `<g class="dark"><path fill-rule="evenodd" d="M-4000-4000H4000V4000H-4000zM-190 0a190 200 0 1 0 380 0a190 200 0 1 0-380 0z" fill="#12041f"/><ellipse rx="190" ry="200" fill="url(#spot)" opacity=".5"/></g>`;

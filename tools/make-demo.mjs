@@ -1,15 +1,21 @@
-// Turns demo/speech.mjs into the ten Word files in demo/folder/. Run it with: node tools/make-demo.mjs
+// Turns demo/speech.mjs into Word files: demo/folder/ is what's in the folder at the end, and demo/saved-over/ is
+// what somebody saved over. Run it with: node tools/make-demo.mjs
 // The files are made up. The dates, names and session numbers are laid out in them the way Word does it.
 
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copies } from '../demo/speech.mjs';
 import { diffWords } from '../web/engine/compare.js';
 import { escape } from '../web/engine/xml.js';
 import { zip } from '../web/engine/zip.js';
 
-const FOLDER = fileURLToPath(new URL('../demo/folder/', import.meta.url));
+const DEMO = fileURLToPath(new URL('../demo/', import.meta.url));
+
+/** What demo/speech.mjs calls a copy, and where its Word file is. */
+export const callOf = ({ file, version }) => version ?? file;
+export const placeOf = ({ file, version }) => join(DEMO, version ? 'saved-over' : 'folder', file);
 
 /** Eight hex digits starting 00, like Word's, and the same every time we run. */
 const sessionNumber = (name, n) => '00' + createHash('sha1').update(`${name} ${n}`).digest('hex').slice(0, 6).toUpperCase();
@@ -32,15 +38,15 @@ function retyped(runs, text, session) {
 export function history(list) {
   const done = new Map();
   for (const copy of list) {
-    if (copy.sameAs) { done.set(copy.file, { ...done.get(copy.sameAs), file: copy.file }); continue; }
+    if (copy.sameAs) { done.set(callOf(copy), { ...done.get(copy.sameAs), file: copy.file }); continue; }
     const parent = done.get(copy.from);
     const sessions = [...(parent?.sessions ?? [])];
-    while (sessions.length < copy.saves) sessions.push(sessionNumber(copy.file, sessions.length));
+    while (sessions.length < copy.saves) sessions.push(sessionNumber(callOf(copy), sessions.length));
     const now = sessions.at(-1);
     let paragraphs = parent ? parent.paragraphs.map((one) => ({ ...one })) : copy.text.map((text) => ({ text, session: now }));
     for (const edit of copy.edits ?? []) {
       const at = paragraphs.findIndex((one) => one.text.startsWith(edit.cut ?? edit.change ?? edit.after));
-      if (at < 0) throw new Error(`${copy.file} has no paragraph for ${JSON.stringify(edit)}`);
+      if (at < 0) throw new Error(`${callOf(copy)} has no paragraph for ${JSON.stringify(edit)}`);
       if (edit.cut) paragraphs.splice(at, 1);
       if (edit.change) {
         const { text, session, runs = [{ text, session }] } = paragraphs[at];
@@ -48,7 +54,7 @@ export function history(list) {
       }
       if (edit.add) paragraphs.splice(at + 1, 0, { text: edit.add, session: now });
     }
-    done.set(copy.file, { ...copy, paragraphs, sessions, born: parent?.born ?? before(copy.saved, copy.minutes) });
+    done.set(callOf(copy), { ...copy, paragraphs, sessions, born: parent?.born ?? before(copy.saved, copy.minutes) });
   }
   return [...done.values()];
 }
@@ -86,7 +92,9 @@ export function wordFile({ paragraphs, sessions, by, saved, born, saves, minutes
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await mkdir(FOLDER, { recursive: true });
-  for (const copy of history(copies)) await writeFile(FOLDER + copy.file, await wordFile(copy));
-  console.log(`${copies.length} Word files in ${FOLDER}`);
+  for (const copy of history(copies)) {
+    await mkdir(dirname(placeOf(copy)), { recursive: true });
+    await writeFile(placeOf(copy), await wordFile(copy));
+  }
+  console.log(`${copies.length} Word files in ${DEMO}`);
 }

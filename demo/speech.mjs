@@ -1,10 +1,11 @@
-// The demo folder: a best man's speech that four people have "helped" with, and an invoice.
+// The demo folder: a best man's speech that three people have "helped" with, and an invoice.
 // All of it is made up. tools/make-demo.mjs turns it into Word files.
 //
 // The wedding is on Saturday 23 May 2026. What each copy is there to show:
 //   ..._FINAL_REAL_USE_THIS   the newest, with the loudest name, and wrong: Tom opened an old copy on his phone
 //   Document1 (3)             the real final
-//   ..._final_Nadia           has two paragraphs nobody else ever saw
+//   ..._final                 Nadia opened it, added two paragraphs and saved it under the same name. Then Tom,
+//                             who still had it open, saved his own on top. Hers is in no file any more
 //   Amsterdam                 was cut on purpose by Dan's mum, so it must stay cut
 //
 // The guests on the show can only answer in sentences from here, so several of these are written to be answers.
@@ -13,7 +14,10 @@ const add = (after, text) => ({ add: text, after });
 const change = (start, text) => ({ change: start, text });
 const cut = (start) => ({ cut: start });
 
-/** `from` is the copy it grew out of. Edits name a paragraph by how it starts. Times are UTC. */
+/**
+ * `from` is the copy it grew out of. Edits name a paragraph by how it starts. Times are UTC.
+ * `version` is for one that was saved over: it had the same file name as another, so `from` and `days` call it by this.
+ */
 export const copies = [
   {
     file: 'Best man speech.docx', by: 'Tom', saved: '2026-05-03T20:14:00Z', saves: 4, minutes: 38,
@@ -49,7 +53,7 @@ export const copies = [
     ],
   },
   {
-    file: 'Best man speech_final_Nadia.docx', from: 'Best man speech_final.docx', by: 'Nadia', saved: '2026-05-18T18:05:00Z', saves: 21, minutes: 188,
+    file: 'Best man speech_final.docx', version: "Nadia's final", from: 'Best man speech_final.docx', by: 'Nadia', saved: '2026-05-18T18:05:00Z', saves: 21, minutes: 188,
     edits: [
       add('On their third', "Dan, your dad would have loved today. He'd have cried before anyone else and blamed the hay fever."),
       add('Dan, your dad', "I didn't tell anyone I'd put this in. Priya, he said you were the best thing Dan ever brought home. And he really loved that dog."),
@@ -99,3 +103,14 @@ export const copies = [
     ],
   },
 ];
+
+/** What turned up in the folder each day, for an agent that looks in the evening. */
+export const days = {
+  monday: ['Best man speech.docx', 'Best man speech v2.docx', "Nadia's final", 'final_invoice_marquee.docx'],
+  thursday: [
+    'Best man speech_final.docx', // on top of hers
+    "Best man speech_final_v2 (mum's edits).docx", 'Best man speech_FINAL_FINAL.docx', 'Copy of Best man speech_FINAL_FINAL (1).docx',
+    'Document1 (3).docx',
+  ],
+  saturday: ['Best man speech_FINAL_REAL_USE_THIS.docx'],
+};

@@ -217,6 +217,20 @@ export const sounds = {
   crash() { hiss(0.5, { from: 2600, to: 700, loud: 0.34, narrow: 0.5 }); tone(100, 0.3, { loud: 0.4, slide: 40 }); [0.12, 0.2, 0.33].forEach((at) => hiss(0.05, { from: 1300, loud: 0.2, at })); },
   steps() { for (let i = 0; i < 7; i++) hiss(0.045, { from: i % 2 ? 900 : 1200, loud: 0.13, at: i * 0.09 }); },
   stamp() { tone(120, 0.2, { loud: 0.55, slide: 48 }); hiss(0.09, { from: 700, loud: 0.28 }); },
+  needle() { tone(2100 + Math.random() * 500, 0.03, { type: 'triangle', loud: 0.07, slide: 1500 }); hiss(0.02, { from: 4200, loud: 0.05 }); },
+  /** Somebody waving their hands at a theremin. */
+  spook() {
+    if (!audio) return;
+    const start = audio.currentTime;
+    const [saw, wobble, depth] = [audio.createOscillator(), audio.createOscillator(), audio.createGain()];
+    saw.frequency.setValueAtTime(note(19), start);
+    [[27, 0.55], [22, 1.05], [31, 1.7]].forEach(([step, at]) => saw.frequency.exponentialRampToValueAtTime(note(step), start + at));
+    wobble.frequency.value = 6.4;
+    depth.gain.value = 22;
+    wobble.connect(depth).connect(saw.frequency);
+    swell(saw, start, 2, 0.13, 0.2).connect(out);
+    for (const one of [saw, wobble]) { one.start(start); one.stop(start + 2.1); }
+  },
   click() { tone(900, 0.05, { type: 'square', loud: 0.05, slide: 500 }); },
   violin,
   hush() { if (strings) strings.gain.setTargetAtTime(0, audio.currentTime, 0.35); },

@@ -1,4 +1,6 @@
 // Everyone on the show: paper people, a stapler and their furniture. Plain SVG, drawn from numbers.
+import { every, stitches, wool } from './wool.js';
+
 export const ink = '#1d1024';
 const paper = '#fff8e4';
 
@@ -13,6 +15,48 @@ export function dice(words) {
   let n = 7;
   for (const letter of String(words)) n = (n * 31 + letter.codePointAt(0)) % 2147483647;
   return () => (n = (n * 16807) % 2147483647) / 2147483647;
+}
+
+// ---------------------------------------------------------------- trimmings
+
+/** Tinsel, sewn on along a curve. at(t) gives [x, y] for t from 0 to 1. */
+export function tinsel(name, at, count, long = 20) {
+  const random = dice(name);
+  return Array.from({ length: count }, (_, i) => {
+    const [x, y] = at(i / (count - 1));
+    const [dx, dy] = [(random() - 0.5) * 1.7 * long, long * (0.5 + random())];
+    return `<path d="M${(x - dx / 2).toFixed(0)} ${(y - dy / 2).toFixed(0)}l${dx.toFixed(0)} ${dy.toFixed(0)}" stroke="${['#ffd23f', '#ffe98a', '#d99a1c'][Math.floor(random() * 3)]}" stroke-width="4" stroke-linecap="round"/>`;
+  }).join('');
+}
+
+export function pompom(x, y, size, colour) {
+  const random = dice(`${x}${colour}`);
+  const wisps = Array.from({ length: 26 }, (_, i) => {
+    const turn = (i / 26) * Math.PI * 2;
+    const reach = size * (0.86 + random() * 0.28);
+    return `L${(Math.cos(turn) * reach).toFixed(1)} ${(Math.sin(turn) * reach).toFixed(1)}`;
+  }).join('').replace('L', 'M');
+  return put(x, y, shape(`${wisps}z`, colour, 4) + line(`M${-size * 0.4} ${-size * 0.3}l${size * 0.3} ${-size * 0.2}M${size * 0.1} ${size * 0.4}l${size * 0.4} ${-size * 0.2}M${-size * 0.5} ${size * 0.3}l${size * 0.3} ${size * 0.2}`, 3, '#ffffff99'));
+}
+
+/** The wool that everybody's sweater is knitted from. It goes in the studio's <defs>, once. */
+export const yarn = () => Array.from({ length: every }, (_, n) => stitches(`wool${n}`, wool(n), 11, 9)).join('') + stitches('rib', '#fff3df', 7, 9) + stitches('host', '#157a45', 11, 9);
+
+/** An arm in a striped sleeve. */
+const sleeve = (d, [one, other], wide = 13) => line(d, wide + 7) + line(d, wide, one) + path(d, `fill="none" stroke="${other}" stroke-width="${wide}" stroke-dasharray="9 10" stroke-linejoin="round"`);
+
+/**
+ * A guest's sweater is its own row of the results, worn as stripes: one for each paragraph. Where it hasn't got the paragraph,
+ * somebody dropped a stitch.
+ */
+function pullover(stripes) {
+  const [left, top, width, height] = [-97, 32, 194, 84];
+  const wide = width / stripes.length;
+  const ladder = Array.from({ length: 8 }, (_, i) => `M0 ${6 + i * 10}q5.5 5 11 0`).join('');
+  return `<g class="pullover">${stripes.map((n, i) => `<g data-stripe="${i}" transform="translate(${(left + i * wide).toFixed(1)} ${top}) scale(${(wide / 11).toFixed(3)} 1)">${n === null
+    ? `<path d="M0 0h11v${height}h-11z" fill="#2a0713"/><path d="${ladder}" stroke="#e0245a" stroke-width="2" fill="none"/>`
+    : `<path d="M0 0h11.4v${height}h-11.4z" fill="url(#wool${n % every})"/>`}</g>`).join('')}
+    ${shape(`M${left} ${top}h${width}v${height}h${-width}z`, 'none')}${shape(`M${left} ${top - 8}h${width}v15h${-width}z`, 'url(#rib)', 4)}${shape(`M${left - 3} ${top + height - 4}h${width + 6}v17h${-width - 6}z`, 'url(#rib)', 4)}</g>`;
 }
 
 const glove = (x, y, turn = 0) => put(x, y, `<circle r="12" fill="#fff" stroke="${ink}" stroke-width="3.5"/>${shape('M-3-10q-6-10 1-14q7-1 5 11', '#fff', 3.5)}`, { turn });
@@ -49,11 +93,13 @@ const print = (random, top, count, width, left) => Array.from({ length: count },
 
 export const PAGE = { w: 184, h: 246 };
 
-function sheet(random, { w, h, fold = 38 }, fill = paper) {
+function sheet(random, { w, h, fold = 38 }, gone = false) {
   const [x, y] = [w / 2, h / 2];
-  return path(`M${-x + 9} ${-y + 11}h${w - fold}l${fold} ${fold}v${h - fold}h${-w}z`, `fill="${ink}" opacity=".25"`)
-    + shape(`M${-x} ${-y}h${w - fold}l${fold} ${fold}v${h - fold}h${-w}z`, fill)
-    + shape(`M${x - fold} ${-y}v${fold}h${fold}z`, '#e6d7b4')
+  // What's left of a page that somebody saved over: it has no bottom edge, and nothing to stand on.
+  const hem = gone ? `v${h - fold + 26}${Array.from({ length: 5 }, (_, i) => `q${-w / 20} ${i % 2 ? -30 : 34} ${-w / 10} 0t${-w / 10} 0`).join('')}z` : `v${h - fold}h${-w}z`;
+  return (gone ? '' : path(`M${-x + 9} ${-y + 11}h${w - fold}l${fold} ${fold}v${h - fold}h${-w}z`, `fill="${ink}" opacity=".25"`))
+    + shape(`M${-x} ${-y}h${w - fold}l${fold} ${fold}${hem}`, gone ? '#dff3ff' : paper)
+    + shape(`M${x - fold} ${-y}v${fold}h${fold}z`, gone ? '#b7dcf2' : '#e6d7b4')
     + print(random, -y + 20, 2, w * 0.56, -x + 18);
 }
 
@@ -82,54 +128,60 @@ export function badge(name, { y = 118, width = 150, turn = -3 } = {}) {
 const OUTFITS = {
   tie: () => shape('M-15 58l15 12 15-12v26l-15-12-15 12z', '#e0246f', 4),
   chain: () => line('M-44 40q44 60 88 0', 7, '#ffc21f') + put(0, 74, `<circle r="15" fill="#ffc21f" stroke="${ink}" stroke-width="4"/><text y="7" text-anchor="middle" class="block" font-size="17" fill="${ink}">F</text>`),
-  coffee: () => `<circle cx="44" cy="82" r="25" fill="none" stroke="#8a5a2e" stroke-width="6" opacity=".5"/><circle cx="50" cy="78" r="25" fill="none" stroke="#8a5a2e" stroke-width="2.5" opacity=".5"/>`,
+  coffee: () => `<circle cx="44" cy="-88" r="25" fill="none" stroke="#8a5a2e" stroke-width="6" opacity=".5"/><circle cx="50" cy="-92" r="25" fill="none" stroke="#8a5a2e" stroke-width="2.5" opacity=".5"/>`,
   nightcap: () => put(-20, -118, shape('M-58 18q8-62 66-74q44-6 62 40q-20-12-34 0l22 34z', '#3f7fe0', 5) + shape('M-66 12h122v22h-122z', '#fff', 5, 'rx="8"') + `<circle cx="74" cy="-14" r="14" fill="#fff" stroke="${ink}" stroke-width="4"/>`, { turn: -8 }),
   none: () => '',
 };
 
+// Where the arms go, as [left, right], each with [the line of it, the hand].
 const ARMS = {
-  rest: line('M-90-26q-46 28-30 80', 11) + glove(-120, 58, 20) + line('M90-34q48 22 26 78', 11) + glove(114, 48, -20),
-  up: line('M-90-30q-60-34-26-100', 11) + glove(-116, -134, -10) + line('M90-30q60-34 26-100', 11) + glove(116, -134, 10),
-  hips: line('M-90-26q-58 22-14 74', 11) + glove(-100, 50, 60) + line('M90-26q58 22 14 74', 11) + glove(100, 50, -60),
-  hold: line('M-90-20q-52 60 22 118', 11) + line('M90-20q52 66-34 122', 11) + glove(-62, 102, 40) + glove(50, 106, -40),
-  shy: line('M-90-20q-30 70 54 92', 11) + glove(-30, 74, 70) + line('M90-20q34 70-50 96', 11) + glove(34, 80, -70),
-  out: line('M-90-30q-60 0-92-34', 11) + glove(-186, -68, -50) + line('M90-30q60 0 92-34', 11) + glove(186, -68, 50),
+  rest: [['M-90 46q-46 20-34 58', [-122, 112, 20]], ['M90 40q48 18 30 58', [118, 106, -20]]],
+  up: [['M-90 46q-66-52-30-134', [-120, -100, -10]], ['M90 46q66-52 30-134', [120, -100, 10]]],
+  hips: [['M-90 42q-66 24-14 66', [-96, 112, 60]], ['M90 42q66 24 14 66', [96, 112, -60]]],
+  hold: [['M-90 42q-44 30 20 60', [-62, 106, 40]], ['M90 42q44 36-32 64', [50, 110, -40]]],
+  shy: [['M-90 42q-30 50 54 46', [-30, 88, 70]], ['M90 42q34 54-50 52', [34, 94, -70]]],
+  out: [['M-90 44q-60-8-88-54', [-184, -22, -50]], ['M90 44q60-8 88-54', [184, -22, 50]]],
 };
+const bothArms = ([[left, a], [right, b]], colours, wide) => sleeve(left, colours, wide) + glove(...a) + sleeve(right, colours, wide) + glove(...b);
 
-/** A guest. (0,0) is the middle of the page. */
-export function guest({ id, tag, mood = 'proud', outfit = 'none', arms = 'rest', legs = true, extra = '', tagAt = 118 }) {
+/** A guest. (0,0) is the middle of the page. `stripes` are its stitches in the results, and `gone` means somebody saved over it. */
+export function guest({ id, tag, mood = 'proud', outfit = 'none', arms = 'rest', legs = true, extra = '', tagAt = 128, stripes = [], gone = false }) {
   const random = dice(id);
-  return `<g class="person" data-id="${safe(id)}">
-    ${legs ? `<g class="legs">${line('M-36 118q-10 48-36 62t-8 70', 12)}${line('M36 118q10 48 36 62t8 70', 12)}${shoe(-86, 254, -1)}${shoe(86, 254, 1)}</g>` : ''}
-    <g class="body">${sheet(random, PAGE)}${print(random, 44, 5, 140, -74)}${OUTFITS[outfit]?.() ?? ''}
+  const own = [...new Set(stripes.filter((n) => n !== null))];
+  const colours = own.length > 1 ? [wool(own.at(-1)), wool(own.at(-2))] : [wool(own[0] ?? 5), '#fff3df'];
+  return `<g class="person${gone ? ' ghost' : ''}" data-id="${safe(id)}">
+    ${legs && !gone ? `<g class="legs">${line('M-36 118q-10 48-36 62t-8 70', 12)}${line('M36 118q10 48 36 62t8 70', 12)}${shoe(-86, 254, -1)}${shoe(86, 254, 1)}</g>` : ''}
+    <g class="body">${sheet(random, PAGE, gone)}${stripes.length ? pullover(stripes) : print(random, 44, 5, 140, -74)}${OUTFITS[outfit]?.() ?? ''}
       <g class="face" transform="translate(-4 -44)">${face(mood)}</g>${badge(tag, { y: tagAt })}${extra}
-      <g class="arms">${ARMS[arms]}</g></g></g>`;
+      <g class="arms">${bothArms(ARMS[arms] ?? ARMS.rest, colours, 13)}</g></g></g>`;
 }
-export const armsFor = (pose) => ARMS[pose] ?? ARMS.rest;
 
 /** A lost paragraph: a small sheet in a blanket. (0,0) is the middle of its face. */
-export function baby(key, { blanket = '#8fd3ff', walking = false } = {}) {
+export function baby(key, { blanket = '#8fd3ff', walking = false, gone = false } = {}) {
   const dot = (x) => `<g class="eye"><circle cx="${x}" cy="-2" r="8.5" fill="${ink}"/><circle cx="${x + 3}" cy="-5.5" r="3" fill="#fff"/></g>`;
   const cheeks = '<circle cx="-31" cy="13" r="8" fill="#ff9db4" opacity=".8"/><circle cx="31" cy="13" r="8" fill="#ff9db4" opacity=".8"/>';
-  return `<g class="baby" data-key="${safe(key)}">${walking ? line('M-18 62v30', 8) + line('M18 62v30', 8) + shoe(-20, 98, -1) + shoe(20, 98, 1) : ''}
+  return `<g class="baby${gone ? ' ghost' : ''}" data-key="${safe(key)}">${walking ? line('M-18 62v30', 8) + line('M18 62v30', 8) + shoe(-20, 98, -1) + shoe(20, 98, 1) : ''}
     <g class="body">${sheet(dice(key), { w: 112, h: 132, fold: 24 })}${dot(-17)}${dot(17)}${cheeks}${line('M-9 14q9 9 18 0', 4.5)}
     ${walking ? '' : shape('M-72 26q-4 70 72 72 76-2 72-72-72 40-144 0z', blanket, 5) + path('M-50 62q50 26 100 0', 'fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="2 15" stroke-linecap="round"')}</g></g>`;
 }
 
 // ---------------------------------------------------------------- the host
 
+// Knitted by his mother. The tree is made of staples, and it lights up.
+const HOST_SWEATER = shape('M-70 0q-14 72-8 138h154q8-66-8-138z', 'url(#host)')
+  + path('M-77 88q76 8 154 0v-11q-78 8-154 0z', 'fill="#fff3df"') + path('M-77 112q76 8 154 0v-11q-78 8-154 0z', 'fill="#e0246f"')
+  + [[60, 22], [44, 38], [28, 54]].map(([w, y]) => line(`M${-w / 2} ${y + 17}v-13h${w}v13`, 7, '#fff3df')).join('') + path('M0-1l5 10 11 1-8 8 2 11-10-6-10 6 2-11-8-8 11-1z', `fill="#ffcf3a" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"`)
+  + [[-14, 34, 0], [14, 34, 1], [-22, 50, 2], [22, 50, 0], [-30, 66, 1], [30, 66, 2], [0, 50, 1]].map(([x, y, n]) => `<circle class="bulb b${n}" cx="${x}" cy="${y}" r="6" fill="${['#ff3d8f', '#ffcf3a', '#7be0d6'][n]}" stroke="${ink}" stroke-width="2.5"/>`).join('')
+  + shape('M-80 126h160v16h-160z', 'url(#rib)', 4) + tinsel('monty', (t) => [-66 + 132 * t, 2 + 40 * t * (1 - t)], 40, 22);
+
 /** Monty Clinch, a stapler. (0,0) is his waist. The stage sets --open to work his jaw. */
-export function host({ jumper = '' } = {}) {
+export function host() {
   const [red, dark] = ['#e2262f', '#a3121c'];
-  const suit = shape('M-68 0q-12 72-6 138h148q8-66-6-138z', '#6b2fb3')
-    + (jumper || shape('M-26-2l24 76 26-76z', '#ffe45c', 4) + shape('M-4 6l-10 16 10 50 12-50-8-16z', '#17a3a3', 4) + `<circle class="blink" cx="-3" cy="30" r="6" fill="#ff3d8f" stroke="${ink}" stroke-width="3"/><circle class="blink late" cx="-2" cy="50" r="5" fill="#ffe45c" stroke="${ink}" stroke-width="3"/>`)
-    + shape('M-26-2l-30 10 20 26-9 9 45 40zM24-2l30 10-20 26 9 9-45 40z', '#7f3fd0', 4)
-    + line('M-52 6l-20 30M52 6l20 30', 0);
   const eyes = put(98, -28, eye(-20, 4, 3) + eye(20, 4, 3), { size: 0.92, name: 'eyes' });
   const jaw = shape('M-20 8q-8-58 32-66h122q28 4 28 42l-2 24z', red) + path('M0-34q8-14 24-14h76', 'fill="none" stroke="#ff8d86" stroke-width="8" stroke-linecap="round"') + shape('M12 6h142v10h-142z', '#dfe4ea', 3.5) + eyes + line('M64-64q14-10 28 0M100-66q14-8 26 4', 7);
   return `<g class="person host" data-id="host">
     ${line('M-30 134q-6 60-10 112', 14)}${line('M28 134q8 60 12 112', 14)}${shoe(-44, 252, -1, '#3a2a55')}${shoe(42, 252, 1, '#3a2a55')}
-    <g class="body">${suit}
+    <g class="body">${HOST_SWEATER}
       <g class="arms">${HOST_ARMS.mic}</g>
       <g class="head" transform="translate(-8 -56)">
         ${shape('M-84 42q-6-28 16-32h152q22 0 22 18v14z', dark)}${path('M-56 12h144v11h-144z', 'fill="#c9cfd8"')}
@@ -138,14 +190,14 @@ export function host({ jumper = '' } = {}) {
 }
 
 const microphone = put(0, 0, line('M0 4v58', 8, '#3d3350') + `<circle r="15" fill="#c9cfd8" stroke="${ink}" stroke-width="4"/>` + line('M-10-4h20M-10 4h20', 2.5), {});
-const envelope = shape('M-46-31h92v62h-92z', '#ffd94a', 5) + path('M-46-31l46 36 46-36', `fill="none" stroke="${ink}" stroke-width="5" stroke-linejoin="round"`) + `<circle cy="8" r="12" fill="#e2262f" stroke="${ink}" stroke-width="4"/>`;
 const needle = line('M0 0l92-66', 9, '#ffcf3a') + `<circle cx="-4" cy="3" r="12" fill="#e0246f" stroke="${ink}" stroke-width="4"/>`;
 
+const cuffs = (d) => sleeve(d, ['#157a45', '#fff3df'], 15);
+const resting = cuffs('M-64 24q-50 40-20 80') + glove(-82, 108, 30);
 const HOST_ARMS = {
-  mic: line('M-64 24q-50 40-20 80', 12) + glove(-82, 108, 30) + line('M66 20q46 40 40 6', 12) + put(112, -30, microphone, { turn: -14 }) + glove(110, 16, -20),
-  open: line('M-64 24q-70 0-86-40', 12) + glove(-152, -20, -40) + line('M66 20q60 10 88-34', 12) + put(170, -58, microphone, { turn: 18 }) + glove(158, -18, 30),
-  point: line('M-64 24q-50 40-20 80', 12) + glove(-82, 108, 30) + line('M66 20q56 8 96-26', 12) + put(168, -12, needle) + glove(164, -8, -40),
-  envelope: line('M-64 24q-50 40-20 80', 12) + glove(-82, 108, 30) + line('M66 20q46 26 78-10', 12) + put(166, -14, envelope, { turn: -12 }) + glove(140, 8, -30),
+  mic: resting + cuffs('M66 20q46 40 40 6') + put(112, -30, microphone, { turn: -14 }) + glove(110, 16, -20),
+  open: cuffs('M-64 24q-70 0-86-40') + glove(-152, -20, -40) + cuffs('M66 20q60 10 88-34') + put(170, -58, microphone, { turn: 18 }) + glove(158, -18, 30),
+  point: resting + cuffs('M66 20q56 8 96-26') + put(168, -12, needle) + glove(164, -8, -40),
 };
 export const hostArms = (pose) => HOST_ARMS[pose] ?? HOST_ARMS.mic;
 

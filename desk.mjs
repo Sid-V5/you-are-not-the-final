@@ -45,7 +45,7 @@ async function episodeList(paths) {
     list.push({
       number,
       made: show.made,
-      family: copies.length,
+      family: copies.filter(({ gone }) => !gone).length,
       final: copies.find(({ id }) => id === final)?.name ?? null,
       lost: lost.length,
       answered: lost.filter(({ key }) => answers[key]).length,

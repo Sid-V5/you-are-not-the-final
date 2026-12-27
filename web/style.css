@@ -36,11 +36,14 @@ button, input { font: inherit; }
 .eye { animation: blink 4.1s infinite; }
 .person:nth-child(odd) .eye { animation-delay: -1.7s; }
 .tear { animation: tears .5s infinite alternate; }
+.person.ghost, .baby.ghost { opacity: .8; }
+.person.ghost > .body { animation: float 2.3s infinite alternate ease-in-out; }
 .fan { animation: fidget 1.9s infinite alternate ease-in-out; }
 .f1 { animation-delay: -.6s; } .f2 { animation-delay: -1.1s; } .f3 { animation-delay: -1.6s; }
 @keyframes hop { to { transform: translateY(-13px); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
 @keyframes tears { to { opacity: .65; } }
+@keyframes float { from { transform: translateY(12px) rotate(-1.4deg); } to { transform: translateY(-16px) rotate(1.4deg); } }
 @keyframes fidget { to { transform: translateY(5px); } }
 
 .bulb { opacity: .55; }
@@ -58,6 +61,20 @@ button, input { font: inherit; }
 /* ---------------------------------------------------------------- the sign that tells the audience what to do */
 .cue-sign { position: absolute; top: 0; left: var(--side); margin: 0; padding: 20px 20px 8px; border: 5px solid var(--ink); border-top: 0; border-radius: 0 0 12px 12px; background: #3a0b16; color: #ff8d86; font: clamp(24px, 2.6vw, 40px)/1 Bowlby, Impact, sans-serif; transform: translateY(-105%); transition: transform .18s; }
 .cue-sign.lit { transform: none; background: #ff2436; color: #fff; box-shadow: 0 0 34px #ff2436cc, inset 0 0 14px #ffb0a8; }
+
+/* ---------------------------------------------------------------- the folder */
+.folder { position: absolute; top: 5%; right: max(var(--side), 6%); width: min(56%, 900px); max-height: 66%; overflow: hidden; border: 5px solid var(--ink); border-radius: 14px 14px 6px 6px; background: #fdf3dc; color: var(--ink); box-shadow: 12px 14px 0 #1d102466; transform: rotate(1.2deg); font-size: clamp(15px, min(1.75vw, 3.1vh), 30px); line-height: 1.2; }
+.folder p { margin: 0; padding: .45em .9em .4em; background: #1a6fe0; color: #fff; border-bottom: 5px solid var(--ink); font: 400 1.15em/1.2 Bowlby, Impact, sans-serif; }
+.folder ul { list-style: none; margin: 0; padding: .45em .6em .6em; }
+.folder li { display: flex; align-items: center; gap: .6em; padding: .16em .4em; overflow-wrap: anywhere; }
+.folder svg { flex: none; height: 1.25em; }
+.folder .says { background: linear-gradient(#ffcf3a, #ffcf3a) 0 50% / 0 100% no-repeat; animation: says .3s 1.9s forwards; }
+@keyframes says { to { background-size: 100% 100%; } }
+.folder .added { margin: -.1em 0 .3em; padding: .4em .5em; border: 4px solid var(--ink); border-radius: 8px; background: #8df0b4; }
+.folder .added svg { height: 2.1em; }
+.folder .added b { display: block; font: 800 italic 1.3em/1.1 Barlow, sans-serif; }
+.folder .added small { font-size: .82em; }
+@media (max-aspect-ratio: 1/1) { .folder { top: 3%; right: 4%; width: 92%; max-height: 42%; font-size: clamp(13px, min(3.7vw, 2vh), 26px); } }
 
 /* ---------------------------------------------------------------- what is being said */
 .lower { position: absolute; inset: auto 0 0; display: grid; justify-items: start; gap: 10px; padding: 0 var(--side) calc(58px + env(safe-area-inset-bottom)); }
@@ -78,6 +95,7 @@ button, input { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .eye, .fan, .tear, .baby.talking, .credits ol, .titles .bulb, .lit { animation: none !important; }
+  .eye, .fan, .tear, .baby.talking, .person.ghost > .body, .credits ol, .titles .bulb, .lit { animation: none !important; }
+  .folder .says { background-size: 100% 100%; animation: none; }
   .bulb { opacity: 1; }
 }

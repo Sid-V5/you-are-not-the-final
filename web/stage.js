@@ -1,8 +1,8 @@
 // Plays a show: puts the cast on the set, points the camera and works through the cues.
 import * as cast from './cast.js';
-import { jumper, mark } from './jumper.js';
 import * as set from './set.js';
 import * as sound from './sound.js';
+import { choose, mark, saying, sweater } from './sweater.js';
 import { tagsFor } from './engine/script.js';
 
 const { put, safe } = cast;
@@ -13,10 +13,12 @@ const PACE = 3.2; // words a second, for reading along without sound
 const PLACES = {
   twin: [set.SEATS[1] + 62, set.SEAT_Y - 196, 0.9],
   1: [set.SEATS[1], set.SEAT_Y, 0.92], 2: [set.SEATS[2], set.SEAT_Y - 8, 1], 3: [set.SEATS[3], set.SEAT_Y, 0.92],
-  front: [650, 540, 1.04], back: [set.BACK_ROW.x, set.BACK_ROW.y - 190, 1.1],
+  back: [set.BACK_ROW.x, set.BACK_ROW.y - 190, 1.1],
 };
 const CHAIRS = { 1: ['#ff8b3d', '#7be0d6'], 2: ['#17b3a6', '#ffcf3a'], 3: ['#b05cff', '#ffe45c'] };
-const EVIDENCE = [1010, -104];
+const HANGER = [1010, -104]; // where the sweaters hang
+const STRIPES = 17; // more than this and nobody could count them
+const IN_FOLDER = 10; // names that fit on the folder
 
 // What the camera can be pointed at: [x, y, width, height] that has to be in the picture.
 const SHOTS = {
@@ -25,6 +27,8 @@ const SHOTS = {
   host: [92, 232, 400, 390],
   guests: [510, 236, 1010, 470],
   evidence: [508, 26, 900, 500],
+  word: [690, 66, 640, 420],
+  folder: Object.assign([92, 196, 1220, 420], { tall: [92, -190, 400, 810] }), // the host, with room for the card beside him or over him
   crowd: [330, 800, 1010, 440],
   reunion: [800, 232, 500, 430],
 };
@@ -51,8 +55,9 @@ function outfitFor(copy, family, zone) {
 export function createStage(root, { onAsk, onEnd } = {}) {
   root.innerHTML = `<div class="picture"><svg class="studio" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${set.defs()}
       ${set.back()}${set.sign()}<g data-layer="twin"></g><g data-layer="seats"></g>${set.plants()}
-      ${put(set.HOST.x, set.HOST.y, '<g data-layer="host"></g>', { size: 1.12 })}<g data-layer="evidence"></g><g data-layer="front"></g>
+      ${put(set.HOST.x, set.HOST.y, '<g data-layer="host"></g>', { size: 1.12 })}<g data-layer="evidence"></g><g data-layer="word"></g><g data-layer="front"></g>
       <g data-layer="audience"></g><g data-layer="dark"></g></svg><canvas class="confetti" aria-hidden="true"></canvas></div>
+    <div class="folder" hidden></div>
     <p class="cue-sign" aria-hidden="true"></p>
     <div class="credits" hidden></div>
     <div class="lower"><p class="strip" hidden><b></b><span></span></p>
@@ -62,7 +67,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   const layer = (name) => $(`[data-layer="${name}"]`);
 
   let show; // the episode
-  let run; // this playing of it: { fast, over, hurry }
+  let run; // this playing of it: { fast, over, hurry, back }, where back is the lost paragraphs that were put back
   let people = new Map();
   let tags = {};
   let babies = [];
@@ -89,23 +94,28 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
   let box = SHOTS.wide;
   let slow; // the slow push in
+  let pane = null; // the part of the stage that can be seen, while it's on the television: { x, y, width, height }
 
   function aim() {
     const { clientWidth: across, clientHeight: down } = root;
     if (!across || !down) return;
-    const room = down * (down > across ? 0.7 : 0.74); // the rest is for the words
-    const [x, y, w, h] = box;
-    const scale = Math.min((across * 0.97) / w, (room * 0.97) / h);
-    const view = [x + w / 2 - across / scale / 2, y + h / 2 - room / scale / 2, across / scale, down / scale];
+    const [x, y, w, h] = (down > across && box.tall) || box;
+    // Everything has to be in the picture, and the bottom of the picture is for the words.
+    const frame = pane ?? { x: 0, y: 0, width: across, height: down * (down > across ? 0.7 : 0.74) };
+    const scale = Math.min(frame.width / w, frame.height / h) * 0.97;
+    const view = [x + w / 2 - (frame.x + frame.width / 2) / scale, y + h / 2 - (frame.y + frame.height / 2) / scale, across / scale, down / scale];
     studio.setAttribute('viewBox', view.map((n) => n.toFixed(1)).join(' '));
   }
 
   /** Cuts to a new shot, and starts leaning in. */
   function look(shot, push = 1.045) {
     box = SHOTS[shot] ?? shot;
-    // The knitting only hangs in front of the guests, and it's only dark, while we are looking at that.
+    // The sweaters only hang in front of the guests, and it's only dark, while we are looking at that.
     layer('evidence').classList.toggle('away', !(shot === 'evidence' || shot.knit));
+    layer('word').classList.toggle('away', shot !== 'word');
     layer('dark').classList.toggle('away', !(shot === 'crowd' || shot.dark));
+    $('.folder').hidden = true;
+    inspected = null;
     if (aboutKnitting && shot !== 'evidence' && !shot.knit) strip();
     aim();
     slow?.cancel();
@@ -121,18 +131,27 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
   const known = (id) => show.family.copies.find((copy) => copy.id === id) ?? show.strangers.find((one) => one.id === id) ?? { id, name: id };
 
+  /** A guest's stitches in the results. What goes back in is knitted back in. */
+  function stripesOf(id, mended) {
+    const { knit, lost } = show.family;
+    const row = (one) => knit.rows.find((other) => other.id === one)?.stitches;
+    const back = new Map(lost.filter(({ key }) => mended.includes(key)).map(({ column, from }) => [column, row(from)[column]]));
+    return row(id) ? choose(knit, STRIPES).map((c) => row(id)[c] ?? back.get(c) ?? null) : [];
+  }
+
   function draw(person) {
-    const { id, mood, holding, el } = person;
-    const lap = holding.map((key, i) => put(holding.length > 1 ? i * 88 - 46 : -2, 92 + i * 4, cast.baby(key, { blanket: i ? '#ffb3d1' : '#8fd3ff' }), { turn: i ? 10 : -10, size: 0.72 })).join('');
+    const { id, mood, holding, mended, el } = person;
+    const { twinOf, gone } = known(id);
+    const lap = holding.map((key, i) => put(holding.length > 1 ? i * 88 - 46 : -2, 96 + i * 4, cast.baby(key, { blanket: i ? '#ffb3d1' : '#8fd3ff', gone }), { turn: i ? 10 : -10, size: 0.72 })).join('');
     el.innerHTML = cast.guest({
-      id: known(id).twinOf ?? id, tag: tags[id], mood, outfit: person.outfit,
-      arms: holding.length ? 'hold' : POSE[mood], extra: lap, tagAt: holding.length ? 42 : 118, legs: person.at !== 'back' && person.at !== 'twin',
+      id: twinOf ?? id, tag: tags[id], mood, gone, outfit: person.outfit, stripes: stripesOf(id, mended),
+      arms: holding.length ? 'hold' : POSE[mood], extra: lap, ...(holding.length && { tagAt: 34 }), legs: person.at !== 'back' && person.at !== 'twin',
     });
   }
 
   function bring(id, at, mood, holding = []) {
     const el = $(`[data-place="${at}"]`);
-    const person = { id, at, mood, holding, el, place: PLACES[at], outfit: outfitFor(known(known(id).twinOf ?? id), show.family, show.zone) };
+    const person = { id, at, mood, holding, mended: [], el, place: PLACES[at], outfit: outfitFor(known(known(id).twinOf ?? id), show.family, show.zone) };
     reset(el);
     people.set(id, person);
     draw(person);
@@ -146,10 +165,8 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     draw(person);
   }
 
-  function dressHost(pose = 'mic', wearing = '') {
-    layer('host').innerHTML = cast.host({ jumper: wearing });
-    layer('host').querySelector('.arms').innerHTML = cast.hostArms(pose);
-  }
+  layer('host').innerHTML = cast.host();
+  const point = (pose) => { layer('host').querySelector('.arms').innerHTML = cast.hostArms(pose); };
 
   const chair = (at) => put(...PLACES[at].slice(0, 2), `<g class="tip"><g class="chair">${cast.chair(...CHAIRS[at])}</g><g data-place="${at}"></g></g>`, { size: PLACES[at][2] });
   const spot = (at) => put(...PLACES[at].slice(0, 2), `<g data-place="${at}"></g>`, { size: PLACES[at][2] });
@@ -164,16 +181,20 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     // The final sits down in the end, so there has to be a chair next to whoever gives the paragraphs back.
     const seats = [...new Set([...all('enter').map(({ seat }) => seat).filter(Boolean), 2, ...all('reunion').map(() => 3)])];
     const seen = new Set([show.family.final, ...all('enter').map(({ id }) => id), ...all('twin').map(({ id }) => id)]);
-    const quiet = show.family.copies.filter(({ id }) => !seen.has(id)).slice(0, 4);
+    const quiet = show.family.copies.filter(({ id, gone }) => !gone && !seen.has(id)).slice(0, 4);
+    const verdict = show.cues.find(({ reads }) => reads)?.reads;
+    const hang = (what) => put(...HANGER, `<g class="hang">${what}</g>`);
+    knitting?.();
     layer('twin').innerHTML = spot('twin');
     layer('seats').innerHTML = seats.map(chair).join('');
-    layer('front').innerHTML = `${spot('front')}<g class="hook-at"></g><g class="babies"></g>`;
+    layer('front').innerHTML = '<g class="babies"></g>';
     layer('audience').innerHTML = set.audience(quiet.map((_, i) => put(632 + i * 112, 930, cast.CROWD.page(84))).join(''), spot('back'));
-    layer('evidence').innerHTML = put(...EVIDENCE, `<g class="hang">${jumper({ knit: show.family.knit, tags, final: show.family.final })}</g>`);
-    layer('evidence').classList.add('away');
+    layer('evidence').innerHTML = hang(sweater({ name: 'results', knit: show.family.knit, tags }));
+    layer('word').innerHTML = verdict ? hang(saying({ name: 'verdict', words: verdict })) : '';
+    for (const name of ['evidence', 'word']) layer(name).classList.add('away');
     layer('dark').innerHTML = '';
-    dressHost();
-    for (const name of ['.strip', '.line', '.credits']) $(name).hidden = true;
+    point('mic');
+    for (const name of ['.strip', '.line', '.credits', '.folder']) $(name).hidden = true;
     sound.sounds.hush();
   }
 
@@ -252,6 +273,21 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     move(body.querySelector('.stamp .ink'), [{ transform: 'scale(3.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 170, 'ease-in');
   }
 
+  /** The names in the folder, on a card. `added` is the one that has just been put there. */
+  function folder({ place, ids, added }) {
+    const names = ids.map((id) => known(id).name);
+    const shown = names.length > IN_FOLDER ? names.slice(0, IN_FOLDER - 1) : names;
+    const page = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2h14l6 6v18H2z" fill="#fff8e4" stroke="#1d1024" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 12h12M6 17h12M6 22h8" stroke="#b9ad98" stroke-width="2.5"/></svg>';
+    const put = added ? show.family.lost.filter(({ key }) => run.back?.includes(key)).length : 0;
+    const el = $('.folder');
+    el.innerHTML = `<p>${safe(place ? `Your ${place} folder` : 'Your folder')}</p><ul>
+      ${added ? `<li class="added">${page}<span><b>${safe(added)}</b><small>${put === 1 ? 'With the lost paragraph put back, as a tracked change' : `With ${put} lost paragraphs put back, as tracked changes`}</small></span></li>` : ''}
+      ${shown.map((name) => `<li${/final/i.test(name) && !added ? ' class="says"' : ''}>${page}<span>${safe(name)}</span></li>`).join('')}
+      ${names.length > shown.length ? `<li><span>and ${names.length - shown.length} more</span></li>` : ''}</ul>`;
+    el.classList.toggle('crowded', names.length > 7);
+    el.hidden = false;
+  }
+
   let falling = 0;
   /** Hole-punch confetti. */
   function confetti(ms = 3800) {
@@ -278,18 +314,67 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     })();
   }
 
-  /** The camera goes to the knitting: all of it, one copy's row, or some stitches of that row. */
+  let knitting; // finishes the sweater that's on the needles
+  /** A plain sweater comes down on its hanger, and needles work their way through it, one stitch after another. */
+  async function knitUp(name, ms) {
+    knitting?.();
+    const hanging = layer(name).querySelector('.hang');
+    const needles = hanging.querySelector('.needles');
+    const all = [...hanging.querySelectorAll('.tag, .cell')];
+    let done = 0;
+    const until = (count) => { for (; done < count; done++) all[done].removeAttribute('visibility'); };
+    let finished;
+    const ready = new Promise((yes) => { finished = yes; });
+    knitting = () => {
+      until(all.length);
+      needles.setAttribute('visibility', 'hidden');
+      knitting = null;
+      finished();
+    };
+    const mine = run;
+    if (mine.fast || calm.matches) knitting();
+    else for (const one of all) one.setAttribute('visibility', 'hidden');
+
+    sound.sounds.winch();
+    await move(hanging, [{ transform: 'translate(0, -680px)' }, { transform: 'translate(0, 24px) rotate(1.6deg)', offset: 0.75 }, { transform: 'none' }], 950, 'cubic-bezier(.3,.1,.3,1)');
+    if (!knitting) return { ready };
+    needles.removeAttribute('visibility');
+    const began = performance.now();
+    let clicked = 0;
+    (function stitch() {
+      if (done === all.length) return;
+      const spent = performance.now() - began;
+      if (spent >= ms || mine.fast) return void knitting();
+      until(Math.floor((spent / ms) * all.length));
+      if (all[done].matches('.cell')) {
+        const { x, y } = all[done].getBBox();
+        needles.setAttribute('transform', `translate(${x} ${y})`);
+      }
+      if (spent > clicked) { clicked += 90; sound.sounds.needle(); }
+      requestAnimationFrame(stitch);
+    })();
+    return { ready };
+  }
+
+  let inspected; // what the camera is looking at in the results, so it doesn't go there twice
+  /** The camera goes to the results: all of them, one copy's row, or some stitches of that row. */
   function inspect({ id, columns = [] }) {
-    const knitting = layer('evidence');
-    knitting.classList.remove('away'); // it can't be measured while it's put away
-    const row = id && knitting.querySelector(`[data-row="${CSS.escape(id)}"]`);
+    const wanted = JSON.stringify([id, columns]);
+    if (wanted === inspected) return;
+    const results = layer('evidence');
+    results.classList.remove('away'); // it can't be measured while it's put away
+    if (id) knitting?.();
+    const row = id && results.querySelector(`[data-row="${CSS.escape(id)}"]`);
     const stitches = columns.map((c) => row?.querySelector(`[data-column="${c}"]`)).filter(Boolean);
-    mark(knitting, stitches.length ? stitches : row ? [row.querySelector('.stitches')] : []);
-    if (!row) return look('evidence');
-    // A row needs its name in the picture. Stitches need a close-up, with the holes round them.
-    const { x, y, width, height } = stitches.length ? around(stitches) : row.getBBox();
-    const across = stitches.length ? Math.max(380, width + 200) : width + 40;
-    return look(Object.assign([EVIDENCE[0] + x + width / 2 - across / 2, EVIDENCE[1] + y + height / 2 - 100, across, 200], { knit: true }), 1.09);
+    mark(results, stitches.length ? stitches : row ? [row.querySelector('.stitches')] : []);
+    if (!row) look('evidence', 1.03);
+    else {
+      // A row needs its name in the picture. Stitches need a close-up, with the holes round them.
+      const { x, y, width, height } = stitches.length ? around(stitches) : row.getBBox();
+      const across = stitches.length ? Math.max(380, width + 200) : width + 40;
+      look(Object.assign([HANGER[0] + x + width / 2 - across / 2, HANGER[1] + y + height / 2 - 100, across, 200], { knit: true }), 1.09);
+    }
+    inspected = wanted;
   }
 
   function around(elements) {
@@ -310,16 +395,23 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     },
 
     async say(cue, before) {
-      const { who, text, mood, key, knit } = cue;
+      const { who, text, mood, key, knit, reads } = cue;
       const guest = who !== 'host' && who !== 'announcer' && !key;
-      const voiceOver = people.get(listener)?.at === 'back'; // the light stays on the final
+      const voiceOver = people.get(listener)?.at === 'back' || !$('.folder').hidden; // the picture stays where it is
       let reaction;
+      if (reads) {
+        look('word', 1.08);
+        const [{ ready }] = await Promise.all([knitUp('word', 1500), talk(cue)]);
+        crowd('roll');
+        await Promise.race([ready, run.hurry]);
+        return wait(550);
+      }
       if (knit) inspect(knit);
       else if (key) look('reunion');
       else if (who === 'host' && !voiceOver) look('host');
       else if (guest && !staying) watch(who);
       if (who === 'host') {
-        dressHost(mood === 'shout' ? 'point' : /results/.test(text) ? 'envelope' : listener ? 'point' : 'open');
+        point(listener || mood === 'shout' ? 'point' : 'open');
         // A long question gets a look at whoever has to answer it.
         if (listener && !knit && !voiceOver && text.length > 40) reaction = setTimeout(() => watch(listener), 1500);
       }
@@ -337,28 +429,54 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       await wait(80);
     },
 
-    async enter({ id, seat, mood, holding = [] }) {
-      const person = bring(id, seat || 'front', mood, holding);
+    async enter({ id, seat, mood, holding = [], already }) {
+      const person = bring(id, seat, mood, holding);
+      const { gone } = known(id);
       listener = id;
       strip();
       $('.line').hidden = true;
       watch(id);
-      sound.sounds.whoosh();
-      await move(person.el, seat
-        ? [{ transform: 'translate(520px, -30px) rotate(24deg)' }, { transform: 'translate(120px, -190px) rotate(8deg)', offset: 0.6 }, { transform: 'none' }]
-        : [{ transform: 'translate(560px, 0)' }, { transform: 'translate(300px, -46px) rotate(5deg)', offset: 0.33 }, { transform: 'translate(130px, 0) rotate(-4deg)', offset: 0.66 }, { transform: 'none' }], 520, 'ease-in');
-      sound.sounds.land();
-      await move(person.el, [{ transform: 'none' }, { transform: 'translate(0, 16px) scale(1.09, .88)' }, { transform: 'none' }], 210);
-      if (holding.length) crowd('aww');
+      if (already) return wait(350);
+      if (gone) {
+        // Somebody saved over this one, so it comes through the wall.
+        sound.sounds.spook();
+        await move(person.el, [{ transform: 'translate(150px, -120px) scale(.86)', opacity: 0 }, { transform: 'translate(-34px, -46px)', opacity: 0.4, offset: 0.4 }, { transform: 'translate(22px, -14px)', opacity: 0.7, offset: 0.72 }, { transform: 'none', opacity: 1 }], 1500, 'ease-in-out');
+      } else {
+        sound.sounds.whoosh();
+        await move(person.el, [{ transform: 'translate(520px, -30px) rotate(24deg)' }, { transform: 'translate(120px, -190px) rotate(8deg)', offset: 0.6 }, { transform: 'none' }], 520, 'ease-in');
+        sound.sounds.land();
+        await move(person.el, [{ transform: 'none' }, { transform: 'translate(0, 16px) scale(1.09, .88)' }, { transform: 'none' }], 210);
+      }
+      if (holding.length) crowd(gone ? 'gasp' : 'aww');
     },
 
-    async caption({ big, small, knit }) {
+    async caption({ big, small, knit, quick }) {
       if (knit) {
         inspect(knit);
         $('.line').hidden = true;
       }
       strip(big, small, knit);
-      await wait(knit ? 2300 : 300);
+      await wait(quick ? 1500 : knit ? 2300 : 300);
+    },
+
+    async folder(cue) {
+      const { added } = cue;
+      listener = null;
+      strip();
+      $('.line').hidden = true;
+      point('open');
+      look('folder', 1);
+      folder(cue);
+      sound.sounds[added ? 'fanfare' : 'pop']();
+      const rows = [...$('.folder').querySelectorAll('li')];
+      if (added) await move(rows[0], [{ transform: 'translateY(-90px) scale(1.25) rotate(-4deg)', opacity: 0 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 620);
+      else {
+        for (const one of rows) {
+          sound.sounds.click();
+          await move(one, [{ transform: 'translateX(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 70);
+        }
+      }
+      await wait(added ? 500 : 200);
     },
 
     async twin({ id, of }) {
@@ -372,44 +490,13 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       await wait(500);
     },
 
-    async jumper() {
-      look('evidence', 1.02);
+    /** The results come down, and knit themselves while he explains. */
+    async sweater() {
+      look('evidence', 1.03);
       listener = null;
       strip();
-      sound.sounds.winch();
-      const hanger = layer('evidence').querySelector('.hang');
-      await move(hanger, [{ transform: 'translate(0, -680px)' }, { transform: 'translate(0, 24px) rotate(1.6deg)', offset: 0.75 }, { transform: 'none' }], 1050, 'cubic-bezier(.3,.1,.3,1)');
-      crowd('gasp');
-      await wait(400);
-    },
-
-    async off({ id }) {
-      const { el, place } = people.get(id);
-      watch(id);
-      const crook = $('.hook-at');
-      crook.innerHTML = put(place[0] + 70, place[1] - 10, set.hook());
-      strip();
       $('.line').hidden = true;
-      sound.sounds.whoosh();
-      await move(crook, [{ transform: 'translate(900px, 0)' }, { transform: 'none' }], 300);
-      feel(id, 'shock');
-      sound.sounds.whistle();
-      const yank = [{ transform: 'none' }, { transform: 'translate(1100px, -60px) rotate(26deg)' }];
-      await Promise.all([move(el, yank, 520, 'ease-in'), move(crook, [yank[0], { transform: 'translate(1100px, 0)' }], 520, 'ease-in')]);
-      crook.innerHTML = '';
-      el.innerHTML = '';
-      people.delete(id);
-      listener = null;
-      crowd('applause');
-      await wait(300);
-    },
-
-    async roll({ knit }) {
-      listener = null;
-      $('.line').hidden = true;
-      inspect(knit);
-      crowd('roll');
-      await wait(700);
+      await knitUp('evidence', 4600);
     },
 
     async verdict({ id, final }) {
@@ -418,7 +505,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       if (!final) {
         watch(id);
         feel(id, 'shock');
-        stamp(id, ['NOT THE', 'FINAL'], '#d7192a');
+        stamp(id, show.family.sure ? ['NOT THE', 'FINAL'] : ['PROBABLY', 'NOT'], '#d7192a');
         sound.sounds.stamp();
         shake();
         sound.sounds.sting();
@@ -426,7 +513,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         crowd('gasp');
         await wait(500);
       } else {
-        stamp(id, ['THE FINAL'], '#0b8f4d');
+        stamp(id, show.family.sure ? ['THE FINAL'] : ['PROBABLY', 'THE FINAL'], '#0b8f4d');
         sound.sounds.stamp();
         shake();
         confetti();
@@ -505,17 +592,30 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       const lost = show.family.lost.filter(({ key }) => keys.includes(key));
       const picks = await onAsk?.({ lost, show }) ?? { in: keys, out: [] };
       if (run.over) return;
+      run.back = picks.in;
       const final = people.get(show.family.final);
-      babies.forEach((el, i) => { if (!picks.in.includes(el.querySelector('.baby').dataset.key)) move(el, hops(560, 5).reverse(), 1100, 'linear').then(() => el.remove()); else if (final) { sound.sounds.pop(); move(el, [{ transform: 'none' }, { transform: `translate(${-150 - i * 70}px, -190px) scale(1.1)`, opacity: 1, offset: 0.8 }, { transform: `translate(${-190 - i * 74}px, -140px)`, opacity: 0 }], 420); } });
-      await wait(420);
-      const held = babies.map((el) => el.querySelector('.baby').dataset.key).filter((key) => picks.in.includes(key));
-      if (final && held.length) {
-        final.holding = held;
+      const giver = people.get(lost[0].from);
+      const small = babies.map((el) => [el, picks.in.includes(el.querySelector('.baby').dataset.key)]);
+      for (const [el, stays] of small) if (!stays) move(el, hops(560, 5).reverse(), 1100, 'linear').then(() => el.remove());
+      if (final && picks.in.length) {
+        // They jump into the holes in its sweater, and the holes are gone.
+        look([final.place[0] - 210, 236, 600, 440], 1);
+        await Promise.all(small.filter(([, stays]) => stays).map(([el], i) => move(el, [{ transform: 'none' }, { transform: `translate(${-110 - i * 90}px, -210px) rotate(-14deg)`, offset: 0.55 }, { transform: `translate(${-150 - i * 118}px, -118px) scale(.2)`, opacity: 0 }], 620 + i * 120, 'ease-in')));
+        final.mended = picks.in;
         final.mood = 'happy';
         draw(final);
+        sound.sounds.pop();
         confetti(2400);
         crowd('fanfare');
-        await wait(1200);
+        await wait(1300);
+      }
+      if (giver && known(giver.id).gone && picks.in.length) {
+        // That was all it came back for.
+        feel(giver.id, 'happy');
+        look([final.place[0] - 200, 120, 760, 560], 1);
+        sound.sounds.spook();
+        await move(giver.el, [{ transform: 'none', opacity: 1 }, { transform: 'translate(-26px, -130px)', opacity: 0.8, offset: 0.4 }, { transform: 'translate(20px, -420px) scale(.8)', opacity: 0 }], 1700, 'ease-in');
+        giver.el.innerHTML = '';
       }
       listener = null;
     },
@@ -525,7 +625,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       $('.line').hidden = true;
       sound.sounds.hush();
       look('wide', 1.03);
-      dressHost('open', WEARING);
+      point('open');
       const el = $('.credits');
       el.innerHTML = `<ol>${lines.map((one) => `<li>${safe(one)}</li>`).join('')}</ol>`;
       el.hidden = false;
@@ -544,17 +644,17 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   let phase = 0;
   const lights = setInterval(() => { if (!calm.matches) document.documentElement.dataset.phase = phase = (phase + 1) % 3; }, 420);
 
-  dressHost();
   aim();
 
   return {
-    /** Everybody in their seats, as it looks before the show starts. */
-    pose(episode) {
+    /** As it looks before the show starts. `on` is the part of the stage that can be seen, if it isn't all of it. */
+    pose(episode, on = null) {
       if (run) run.over = true;
       show = episode;
+      pane = on;
       run = { fast: true, over: false, hurry: Promise.resolve() };
       dress();
-      for (const { cue, id, seat, mood, holding } of episode.cues) if (cue === 'enter' && seat) bring(id, seat, mood, holding);
+      for (const { id, seat, mood, already } of episode.cues) if (already) bring(id, seat, mood);
       look('wide', 1);
     },
 
@@ -562,6 +662,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     async play(episode, { from = 0 } = {}) {
       this.stop();
       show = episode;
+      pane = null;
       let hurryUp;
       const mine = run = { fast: from > 0, over: false, hurry: new Promise((done) => { hurryUp = done; }) };
       mine.skip = () => { mine.fast = true; hurryUp(); };
@@ -571,6 +672,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       for (const [i, cue] of show.cues.entries()) {
         if (mine.over) return;
         if (i === from) mine.fast = false;
+        if (cue.when && cue.when !== (mine.back?.length === 0 ? 'out' : 'in')) continue;
         if (cue.cue === 'ask' && mine.fast) mine.hurry = new Promise((done) => { hurryUp = done; });
         await cues[cue.cue]?.(cue, before);
         before = cue;
@@ -585,8 +687,3 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     leave() { this.stop(); clearInterval(lights); resized.disconnect(); },
   };
 }
-
-// The host's Christmas jumper, for the credits. It has a staple on it.
-const WEARING = `<path d="M-66 0q-10 72-5 136h144q8-66-5-136l-42-4q-26 34-52 0z" fill="#157a45" stroke="${cast.ink}" stroke-width="5"/>
-  <path d="M-68 44h142M-70 104h144" stroke="#fff3df" stroke-width="9" stroke-dasharray="7 6"/><path d="M-22 92v-24q0-8 8-8h36q8 0 8 8v24" fill="none" stroke="#ffcf3a" stroke-width="9" stroke-linecap="round"/>
-  <circle class="blink" cx="-46" cy="74" r="8" fill="#ff3d8f" stroke="${cast.ink}" stroke-width="3"/><circle class="blink late" cx="52" cy="74" r="8" fill="#ff3d8f" stroke="${cast.ink}" stroke-width="3"/>`;

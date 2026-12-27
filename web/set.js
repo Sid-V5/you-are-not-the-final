@@ -1,5 +1,6 @@
 // The studio. The world is 1600 by 900 with plenty painted outside it, so a tall phone can look up and down.
-import { CROWD, dice, ink, line, path, put, shape } from './cast.js';
+import { CROWD, dice, ink, line, path, put, shape, yarn } from './cast.js';
+import { stitches } from './wool.js';
 
 export const SEATS = { 1: 668, 2: 1010, 3: 1352 };
 export const SEAT_Y = 430;
@@ -84,11 +85,12 @@ export function sign() {
 export const defs = () => `<defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff39a"/><stop offset=".48" stop-color="#ffc21f"/><stop offset=".52" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffe45c"/></linearGradient>
   <radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  ${yarn()}${stitches('wall', '#5b2aa8', 26, 22)}
   <pattern id="leopard" width="150" height="96" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)"><rect width="150" height="96" fill="#f3a93c"/>
     ${[[22, 20, 0], [78, 34, 40], [128, 14, 80], [48, 70, 120], [108, 76, 10], [6, 62, 60]].map(([x, y, turn]) => put(x, y, line('M-13-3q4-11 14-9M12-4q5 9-3 13M4 11q-13 4-17-7', 6, '#5b2a10') + '<ellipse rx="7" ry="5" fill="#c9701d"/>', { turn, size: 0.9 })).join('')}</pattern>
 </defs>`;
 
-export const back = () => `<rect x="-900" y="-1200" width="3400" height="1820" fill="#5b2aa8"/>${confetti()}
+export const back = () => `<rect x="-900" y="-1200" width="3400" height="1820" fill="url(#wall)"/>${confetti()}
   ${blocks(-250)}${blocks(20)}${blocks(1460)}${blocks(1730)}
   ${tinsel(-120, 380, -30, 46, '#e8b923', '#fff3b0')}${tinsel(1180, 1720, -40, 40, '#e8b923', '#fff3b0')}${lights(-300, 700, 236, 44, 17)}${lights(1320, 1900, 236, 40, 11)}
   <path d="M-900 600h3400v900h-3400z" fill="#ff7fb0"/><path d="M-900 600h3400v26h-3400z" fill="#ffcf3a"/><path d="M-900 626h3400v10h-3400z" fill="${ink}" opacity=".35"/>
@@ -109,5 +111,3 @@ export const audience = (quietFirst, quietLast) => `<g class="audience"><g>${row
 
 /** The dark, with one round hole in it. */
 export const spotlight = () => `<g class="dark"><path fill-rule="evenodd" d="M-4000-4000H4000V4000H-4000zM-190 0a190 200 0 1 0 380 0a190 200 0 1 0-380 0z" fill="#12041f"/><ellipse rx="190" ry="200" fill="url(#spot)" opacity=".5"/></g>`;
-
-export const hook = () => `<g class="hook">${line('M0 0H1500', 22, '#8a5a2e')}${line('M0 0H1500', 12, '#d99a52')}${line('M4 0q-86 6-92-64q0-58 62-58q50 0 50 44', 22, '#8a5a2e')}${line('M4 0q-86 6-92-64q0-58 62-58q50 0 50 44', 12, '#d99a52')}</g>`;

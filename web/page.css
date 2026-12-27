@@ -12,7 +12,7 @@ button:disabled { opacity: .6; cursor: default; }
 .front h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* it's knitted into the drawing */
 .knit { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
 .patch { position: absolute; left: 50%; bottom: max(12px, 2.4vh); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 26px; width: min(max(960px, 62vw), calc(100% - 24px)); padding: 12px 30px; transform: translateX(-50%) rotate(-.5deg); background: #fffdf4; color: var(--ink); border: 4px solid var(--ink); border-radius: 5px; background-image: linear-gradient(var(--rose) 50%, #0000 0), linear-gradient(var(--rose) 50%, #0000 0); background-size: 4px 14px; background-repeat: repeat-y; background-position: 10px 0, calc(100% - 10px) 0; }
-.patch p { margin: 0; font-size: clamp(16px, 1.5vw, 23px); line-height: 1.32; text-wrap: pretty; }
+.patch p { margin: 0; font-size: clamp(16px, 1.5vw, 30px); line-height: 1.32; text-wrap: pretty; }
 .patch i { font: 400 .88em Marker, cursive; background: var(--gold); padding: 0 6px; white-space: nowrap; }
 .nose { position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: #fff; font: 400 1em/1.05 Bowlby, Impact, sans-serif; text-align: center; transition: transform .12s; }
 .nose:hover { background: none; transform: scale(1.07); }
@@ -21,6 +21,13 @@ button:disabled { opacity: .6; cursor: default; }
 .nose svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nose span { position: relative; width: min-content; min-width: 5.2em; -webkit-text-stroke: .28em var(--ink); paint-order: stroke fill; }
 .leaving > :not(.knit) { visibility: hidden; }
+@media (max-height: 480px) {
+  .patch { padding: 5px 30px; }
+  .patch .button { padding: 5px 14px 7px; }
+}
+@media (max-height: 640px) and (max-width: 760px), (max-height: 480px) {
+  .patch .more { display: none; }
+}
 
 .controls { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 10px; height: calc(50px + env(safe-area-inset-bottom)); padding: 0 var(--side) env(safe-area-inset-bottom); }
 .controls button { padding: 4px 13px 5px; border-width: 3px; box-shadow: none; font-size: 16px; }
@@ -39,10 +46,10 @@ button:disabled { opacity: .6; cursor: default; }
 .after-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 18px; }
 .after .aside { font-size: 16px; color: #6a4a63; }
 
-/* ---------------------------------------------------------------- the rest of the page is a jumper */
+/* ---------------------------------------------------------------- the rest of the page is the rest of the sweater */
 .knitwear { padding: 54px var(--side) 70px; background: #b3123a url(knit.svg); background-size: 26px 22px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 26px; }
 .knitwear h2 { margin: 0; font: 400 clamp(30px, 4.4vw, 60px)/1.04 Bowlby, Impact, sans-serif; color: var(--gold); text-align: center; text-shadow: 0 5px 0 var(--ink), 0 0 26px #1d1024; text-wrap: balance; }
-.band { height: 154px; background: #fff3df url(band.svg) repeat-x 50% 0; background-size: auto 154px; }
+.band { height: 176px; background: #fff3df url(band.svg) repeat-x 50% 0; background-size: auto 100%; }
 /* A sewn-on label */
 .label { max-width: 760px; margin: 0; padding: 18px 34px; background: #fffdf4; color: var(--ink); border: 3px solid var(--ink); border-radius: 4px; font-size: 19px; background-image: linear-gradient(var(--rose) 50%, #0000 0), linear-gradient(var(--rose) 50%, #0000 0); background-size: 4px 14px; background-repeat: repeat-y; background-position: 9px 0, calc(100% - 9px) 0; }
 .label h3 { margin: 0 0 6px; font: 400 25px/1.15 Marker, cursive; color: var(--rose); }
@@ -81,18 +88,22 @@ button:disabled { opacity: .6; cursor: default; }
 .drop:has(:focus-visible) { outline: 4px solid var(--mint); outline-offset: 4px; }
 .said { max-width: 760px; margin: 0; padding: 12px 20px; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); }
 
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; width: 100%; max-width: 1240px; margin: 0; padding: 0; list-style: none; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 24px; width: 100%; max-width: 1240px; margin: 0; padding: 0; list-style: none; }
 .steps .label { padding: 20px 32px; font-size: 18px; }
-.diary { width: 100%; } .diary ul { margin: 0; padding: 0; list-style: none; } .diary time { display: inline-block; min-width: 6.4em; color: var(--rose); }
-footer { padding: 26px var(--side) 40px; text-align: center; background: var(--deep); }
-footer p { margin: 0; }
+.diary { width: 100%; } .diary ul { margin: 0; padding: 0; list-style: none; } .diary li { padding-left: 1em; text-indent: -1em; } .diary time { color: var(--rose); font-weight: 800; }
+footer { padding-bottom: 46px; background: url(leopard.svg); }
+.hem { height: 170px; background: url(hem.svg) repeat-x 50% 0; }
+.sewn { width: min(430px, calc(100% - 32px)); margin: -96px auto 0; padding: 20px 26px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-top: 12px dashed var(--ink); text-align: center; font-size: 18px; line-height: 1.4; transform: rotate(-1.2deg); position: relative; }
+.sewn p { margin: 0 0 8px; } .sewn p:last-child { margin: 0; font-size: 16px; }
+.sewn b { font: 400 21px/1.2 Marker, cursive; color: var(--rose); } .sewn i { font: 400 .9em Marker, cursive; background: var(--gold); padding: 0 6px; }
+.sewn a { color: #a3124f; font-weight: 800; }
 
 @media (max-width: 900px) {
   .exhibit { grid-template-columns: 1fr; }
   .care { min-height: 230px; }
 }
 @media (max-width: 760px) {
-  .band { height: 78px; background-size: auto 78px; }
+  .band { height: 72px; }
   .big { padding: 12px 20px 14px; font-size: 21px; }
   .patch { grid-template-columns: 1fr; padding: 12px 24px; text-align: center; }
   .bug { font-size: 12.5px; line-height: 1.25; }

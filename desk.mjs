@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { connect as connectNow, look, overrule, putBack } from './lib/agent.mjs';
 import {
-  episodeDir, episodeNumbers, paths as diskPaths, PlainError, readAnswers, readDiary, readEpisode,
+  briefly, episodeDir, episodeNumbers, paths as diskPaths, PlainError, readAnswers, readDiary, readEpisode,
   readSettings, writeJson,
 } from './lib/store.mjs';
 import { fileList, HttpError, makeServer, readBody, sendFile, sendJson, TYPES } from './server.mjs';
@@ -73,7 +73,7 @@ export function createDeskServer({ files, paths, connect, engine, wait = WAIT })
   async function state() {
     const { state: box } = await kit();
     const { name } = await readSettings(paths);
-    return { box, folder: name || null, episodes: await episodeList(paths), diary: await readDiary(paths) };
+    return { box, folder: name || null, episodes: await episodeList(paths), diary: briefly(await readDiary(paths, 2000)).slice(-20) };
   }
 
   async function folders(url) {

@@ -87,7 +87,11 @@ export function orIsIt({ family }, overrule) {
 }
 
 const DID = {
-  looked: ({ files, note }) => `Looked at ${files} file${files === 1 ? '' : 's'}. ${note ?? 'Nobody had touched anything.'}`,
+  looked: ({ files, note, times, over }) => [
+    times ? `Looked ${times} times.` : `Looked at ${files} file${files === 1 ? '' : 's'}.`,
+    over && `Somebody had saved over ${over > 1 ? `${over} of them` : 'one of them'}, so I kept what was in ${over > 1 ? 'them' : 'it'}.`,
+    note,
+  ].filter(Boolean).join(' '),
   made: ({ number }) => `Made show ${number}.`,
   'put back': ({ count }) => `Put ${count === 1 ? 'a lost paragraph' : 'the lost paragraphs'} back.`,
   'slept badly': ({ why }) => `Slept badly. ${why ?? ''}`.trim(),
@@ -96,7 +100,7 @@ const when = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit
 
 /** The agent's diary. It comes oldest first, and is shown the other way up. */
 export function writeDiary(entries) {
-  $('.diary ul').replaceChildren(...entries.slice(-8).reverse().map((entry) => {
+  $('.diary ul').replaceChildren(...entries.slice(-6).reverse().map((entry) => {
     const [line, time, words] = ['li', 'time', 'span'].map((name) => document.createElement(name));
     time.textContent = when.format(new Date(entry.at));
     words.textContent = ` ${DID[entry.did]?.(entry) ?? ''}`;

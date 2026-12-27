@@ -18,7 +18,7 @@ import { parseArgs } from 'node:util';
 import { days } from '../demo/speech.mjs';
 import { createDeskServer } from '../desk.mjs';
 import { connect, look, putBack, realEngine } from '../lib/agent.mjs';
-import { copyFile, episodeDir, paths as diskPaths, readDiary, readEpisode, writeJson, ZONE } from '../lib/store.mjs';
+import { briefly, copyFile, episodeDir, paths as diskPaths, readDiary, readEpisode, writeJson, ZONE } from '../lib/store.mjs';
 import { createPublicServer, fileList } from '../server.mjs';
 import { bring } from './fill-box.mjs';
 import { startPretend } from './pretend/gateway.mjs';
@@ -51,7 +51,7 @@ async function keep(to, paths, number, rescued) {
     Object.assign(episode, { voices: {}, speakHere: true });
   }
   await writeFile(join(to, 'episode.json'), `${JSON.stringify(episode)}\n`);
-  await writeFile(join(to, 'diary.json'), `${JSON.stringify(await readDiary(paths, 200))}\n`);
+  await writeFile(join(to, 'diary.json'), `${JSON.stringify(briefly(await readDiary(paths, 2000)))}\n`);
   if (rescued) await writeFile(join(to, 'THE-ACTUAL-FINAL.docx'), rescued);
 }
 

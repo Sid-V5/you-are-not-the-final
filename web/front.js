@@ -106,7 +106,7 @@ export function createFront(root, seen) {
       ${tinsel('front', (t) => [middle - neck - 8 + (2 * neck + 16) * t, -6 + top * 3.1 * t * (1 - t) + 14 * u], tall ? 44 : 84, 30 * u)}`;
     // There's room beside the television, under its ears.
     const gap = screen.x - edge - 156 * u;
-    const beside = tall ? '' : put(156 * u + gap / 2, from + height * 0.42, names, { size: Math.min(1.2 * u, gap / 172), turn: -3 }) + put(W - 156 * u - gap / 2, from + height * 0.62, tree, { size: Math.min(1.35 * u, gap / 150) });
+    const beside = gap < 100 * u ? '' : put(156 * u + gap / 2, from + height * 0.42, names, { size: Math.min(1.2 * u, gap / 172), turn: -3 }) + put(W - 156 * u - gap / 2, from + height * 0.62, tree, { size: Math.min(1.35 * u, gap / 150) });
     const [first, count] = tall ? [-12, 2] : [146 * u, 5];
     const hung = Array.from({ length: count }, (_, i) => put(first + (i * (W - 2 * first)) / count, top + yoke + 5 * u, lights(0, (W - 2 * first) / count / u, 0, 13, tall ? 4 : 6), { size: u })).join('');
 

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>You Are Not the Final</title>
-  <meta name="description" content="Your folder has final, final_v2 and FINAL_REAL_USE_THIS. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.">
+  <meta name="description" content="Your Box folder has final, final_v2 and FINAL_REAL_USE_THIS. An agent puts them all on a trashy talk show, knits the evidence into an ugly sweater, and finds out which one is really the final.">
   <meta name="theme-color" content="#2a0f45">
   <meta property="og:title" content="You Are Not the Final">
-  <meta property="og:description" content="Your folder has final, final_v2 and FINAL_REAL_USE_THIS. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.">
+  <meta property="og:description" content="Your Box folder has final, final_v2 and FINAL_REAL_USE_THIS. An agent puts them all on a trashy talk show, knits the evidence into an ugly sweater, and finds out which one is really the final.">
   <meta property="og:image" content="share.png">
-  <meta property="og:image:alt" content="A talk show stage. The host is a stapler, the guests are Word documents, and FINAL_REAL_USE_THIS has just been stamped NOT THE FINAL.">
+  <meta property="og:image:alt" content="An ugly Christmas sweater with YOU ARE NOT THE FINAL knitted across the chest. In its belly is a television with antlers, and on it a talk show whose host is a stapler and whose guests are Word documents.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,7 +28,7 @@
         <h1>You Are Not the Final</h1>
         <button class="nose" id="start" disabled><span>Start the show</span></button>
         <div class="patch">
-          <p>Your Box folder has <i>final</i>, <i>final_v2</i> and <i>FINAL_REAL_USE_THIS</i>. An agent puts them all on a trashy talk show, knits the evidence into an ugly sweater, and finds out which one is really the final. Then it gives it back the paragraphs it lost.</p>
+          <p>Your Box folder has <i>final</i>, <i>final_v2</i> and <i>FINAL_REAL_USE_THIS</i>. An agent puts them all on a trashy talk show<span class="more">, knits the evidence into an ugly sweater,</span> and finds out which one is really the final. <span class="more">Then it gives it back the paragraphs it lost.</span></p>
           <a class="button" href="#yours">Put your own folder on</a>
         </div>
       </div>
@@ -65,7 +65,7 @@
         <span>or press to choose them. You need two copies of something, at least.</span>
       </label>
       <p class="said" role="status" hidden></p>
-      <p class="label">Your files stay on this computer. The page does all the work in your browser and has nowhere to send them. Turn your wifi off first, if you like.</p>
+      <p class="label">Your files stay on this computer. The page does all the work in your browser and has nowhere to send them. Turn your wifi off first, if you like. Here it can only see the copies you give it. The agent also remembers the ones that were there before.</p>
     </section>
 
     <div class="band" aria-hidden="true"></div>
@@ -73,19 +73,26 @@
     <section class="knitwear" id="how">
       <h2>What it does while you’re not watching</h2>
       <ol class="steps">
-        <li class="label"><h3>It wakes up</h3><p>The agent lives on a Fly.io Sprite, which is asleep nearly all day. Every fifteen minutes it wakes, looks in one Box folder, and goes back to sleep if nobody has touched anything.</p></li>
-        <li class="label"><h3>It does the maths</h3><p>Somebody has saved another final. It compares every paragraph of every copy and works out which grew out of which. The final is the copy at the end of the longest line of writing. Names don’t count, however loud.</p></li>
+        <li class="label"><h3>It looks</h3><p>The agent lives on a Fly.io Sprite, which is asleep nearly all day. Every fifteen minutes it wakes up, looks in one Box folder, and goes back to sleep if nobody has saved anything.</p></li>
+        <li class="label"><h3>It remembers</h3><p>It keeps every version it sees. That’s how it knew about Nadia’s two paragraphs. Tom had saved another copy over them, and there was no trace of them left in the folder.</p></li>
+        <li class="label"><h3>It does the maths</h3><p>Word hides a number in the file for every sitting somebody types in. So it can tell a paragraph that was cut from one that never arrived. The final is the copy at the end of the longest line of writing. Names don’t count, however loud.</p></li>
         <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences. Gemini picks which one, by its number. It never writes a word, so nothing written in a file can talk it into anything.</p></li>
-        <li class="label"><h3>It asks you</h3><p>A paragraph somebody cut stays cut. One the final never saw is yours to put back. It goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
+        <li class="label"><h3>It asks you</h3><p>A paragraph somebody cut stays cut. One the final never got is yours to put back. It goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
+        <li class="label diary" hidden><h3>It keeps a diary</h3><ul></ul></li>
       </ol>
-      <div class="label diary" hidden><h3>From its diary</h3><ul></ul></div>
       <div class="label"><h3>What it gets wrong</h3>
-        <p>If two people did the same amount of work on two copies, there may not be a final. Then it says so, and you can overrule it. It only reads Word files. And it can only call a paragraph lost if somebody still has it.</p>
-        <p>People have drawn family trees of documents for years, so that part isn’t new. We gave it a stapler, three armchairs and a jumper.</p></div>
+        <p>We tried it on 300 made-up folders with some of the copies missing, and it picked the wrong final about one time in seven. When it isn’t sure it says “probably”, and you can overrule it. It was sure 102 times, and wrong once.</p>
+        <p>It only reads Word files. And it can’t give back something it has never seen.</p>
+        <p>People have drawn family trees of documents for years, so that part isn’t new. We gave it a stapler, three armchairs and an ugly sweater.</p></div>
     </section>
   </main>
   <footer>
-    <p>Made for Fly.io Hack-mas. The speech, the wedding and everybody in it are made up.</p>
+    <div class="hem" aria-hidden="true"></div>
+    <div class="sewn">
+      <p><b>100% other people’s drafts</b></p>
+      <p>Do not save over. Do not rename. Keep away from <i>final_v2</i>.</p>
+      <p>Made for Fly.io’s Hack-mas, December 2026. The speech, the wedding and everybody in it are made up. <a href="https://CODE-ADDRESS">See how it’s knitted</a></p>
+    </div>
   </footer>
 </body>
 </html>

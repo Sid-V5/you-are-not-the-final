@@ -1,11 +1,11 @@
 // The public page: the files in web/, and one small status. It is open to anyone, so of everything
-// in /home/show it says only the folder's name, how many copies, when, and the diary's plain words.
+// in /home/show it says only when it last looked, and the diary's plain words.
 import { createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { paths as diskPaths, readDiary, readRecord } from './lib/store.mjs';
+import { briefly, paths as diskPaths, readDiary, readRecord } from './lib/store.mjs';
 import { WORD_TYPE } from './lib/box.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -137,8 +137,8 @@ export function makeServer(handle) {
 }
 
 /** Only these parts of a diary entry are shown to strangers. All of them are words written by us. */
-const inPublic = ({ at, did, number, files, count, note, why, missing }) => ({
-  at, did, number, files, count, note, why, missing,
+const inPublic = ({ at, did, number, files, count, times, over, note, why, missing }) => ({
+  at, did, number, files, count, times, over, note, why, missing,
 });
 
 /** What anyone may know: when it last looked, and what it did. No names of files or folders. */
@@ -147,7 +147,7 @@ export async function status(paths, now = Date.now()) {
   return {
     looked,
     next: new Date((Math.floor(now / EVERY) + 1) * EVERY).toISOString(),
-    diary: (await readDiary(paths, 20)).map(inPublic),
+    diary: briefly(await readDiary(paths, 2000)).slice(-20).map(inPublic),
   };
 }
 

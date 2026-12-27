@@ -140,6 +140,7 @@ $('#start').onclick = () => {
 };
 $('#start').disabled = false;
 
+// There may be no agent behind this copy of the page. Then it's the diary that was recorded with the show.
 const status = await fetch('api/status').catch(() => null);
-// There may be no agent behind this copy of the page.
-if (status?.ok && status.headers.get('content-type')?.includes('json')) writeDiary((await status.json()).diary);
+const live = status?.ok && status.headers.get('content-type')?.includes('json');
+writeDiary(live ? (await status.json()).diary : await (await fetch(`${RECORDED}diary.json`)).json());

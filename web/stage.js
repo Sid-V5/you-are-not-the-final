@@ -665,7 +665,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       run = { fast: true, over: false, hurry: Promise.resolve() };
       dress();
       for (const { id, seat, mood, already } of episode.cues) if (already) bring(id, seat, mood);
-      look(pane && pane.width < pane.height * 1.5 ? 'guests' : 'wide', 1);
+      look(pane && pane.width < pane.height * 1.2 ? 'guests' : 'wide', 1);
     },
 
     /** The part of the stage that can be seen has moved. */

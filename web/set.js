@@ -26,6 +26,9 @@ function confetti() {
   });
 }
 
+/** One piece of leopard skin, 150 by 96, to be repeated. */
+export const leopard = `<rect width="150" height="96" fill="#f3a93c"/>${[[22, 20, 0], [78, 34, 40], [128, 14, 80], [48, 70, 120], [108, 76, 10], [6, 62, 60]].map(([x, y, turn]) => put(x, y, line('M-13-3q4-11 14-9M12-4q5 9-3 13M4 11q-13 4-17-7', 6, '#5b2a10') + '<ellipse rx="7" ry="5" fill="#c9701d"/>', { turn, size: 0.9 })).join('')}`;
+
 /** A column of glass blocks with a light behind it that changes colour. */
 const blocks = (x) => `<rect class="glow" x="${x - 6}" y="-470" width="132" height="1070" rx="10"/>`
   + many(16, (j) => many(2, (i) => `<rect x="${x + i * 62}" y="${-460 + j * 66}" width="56" height="60" rx="8" fill="#e9fbff" opacity=".42" stroke="#fff" stroke-width="4"/>${line(`M${x + i * 62 + 13} ${-460 + j * 66 + 44}l28-30`, 6, '#ffffffcc')}`));
@@ -86,8 +89,7 @@ export const defs = () => `<defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff39a"/><stop offset=".48" stop-color="#ffc21f"/><stop offset=".52" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffe45c"/></linearGradient>
   <radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   ${yarn()}${stitches('wall', '#5b2aa8', 26, 22)}
-  <pattern id="leopard" width="150" height="96" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)"><rect width="150" height="96" fill="#f3a93c"/>
-    ${[[22, 20, 0], [78, 34, 40], [128, 14, 80], [48, 70, 120], [108, 76, 10], [6, 62, 60]].map(([x, y, turn]) => put(x, y, line('M-13-3q4-11 14-9M12-4q5 9-3 13M4 11q-13 4-17-7', 6, '#5b2a10') + '<ellipse rx="7" ry="5" fill="#c9701d"/>', { turn, size: 0.9 })).join('')}</pattern>
+  <pattern id="leopard" width="150" height="96" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)">${leopard}</pattern>
 </defs>`;
 
 export const back = () => `<rect x="-900" y="-1200" width="3400" height="1820" fill="url(#wall)"/>${confetti()}

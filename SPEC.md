@@ -244,7 +244,7 @@ Every `POST` is sent as `Content-Type: application/json` (an empty body is fine)
 | Google Gemini | Points at lines, by number |
 | Deepgram | The voices |
 
-The helpers are `lib/connectors.mjs`, `lib/think.mjs` and `lib/voice.mjs`.
+The helpers are `lib/connectors.mjs`, `lib/think.mjs` and `lib/voice.mjs`. A free Gemini key gets 500 calls a day for each model, and a show takes one. If the first model's are gone, a second one answers for the rest of the day.
 
 `tools/numbers.mjs FOLDER` counts how Word's numbers behave in any Word files you have. It prints counts and nothing else.
 

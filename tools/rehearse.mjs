@@ -10,7 +10,7 @@
 //
 // Whatever is behind it, the episode is marked as a rehearsal. With no real line picker, the simple
 // rule in web/engine/lines.js picks. With no real voices, a saved episode is read out by the browser.
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,10 @@ import { parseArgs } from 'node:util';
 import { days } from '../demo/speech.mjs';
 import { createDeskServer } from '../desk.mjs';
 import { connect, look, putBack, realEngine } from '../lib/agent.mjs';
-import { briefly, copyFile, episodeDir, paths as diskPaths, readDiary, readEpisode, writeJson, ZONE } from '../lib/store.mjs';
+import { paths as diskPaths, readEpisode, writeJson, ZONE } from '../lib/store.mjs';
 import { createPublicServer, fileList } from '../server.mjs';
 import { bring } from './fill-box.mjs';
+import { keep } from './keep-episode.mjs';
 import { startPretend } from './pretend/gateway.mjs';
 
 const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,31 +30,6 @@ const FRIDAY = 6; // looks that find nothing new
 const { GEMINI_API_KEY: picker, DEEPGRAM_API_KEY: speaker } = process.env;
 const { values: options } = parseArgs({ options: { out: { type: 'string' }, stay: { type: 'boolean' } } });
 const say = (text) => console.log(text);
-
-/**
- * The episode as plain files, for the public page: episode.json, diary.json, voices/, the Word files it was made
- * from (under plain numbers, because odd names aren't served) and the rescued one.
- */
-async function keep(to, paths, number, rescued) {
-  for (const old of ['voices', 'files']) await rm(join(to, old), { recursive: true, force: true });
-  await mkdir(join(to, 'files'), { recursive: true });
-  await cp(episodeDir(paths, number), to, { recursive: true });
-  const episode = await readEpisode(paths, number);
-  episode.originals = {};
-  // The copies kept on the agent's own disk: one of them is in no folder any more.
-  for (const [i, [id, hash]] of Object.entries(episode.files).entries()) {
-    episode.originals[id] = `files/${String(i + 1).padStart(2, '0')}.docx`;
-    await cp(copyFile(paths, id, hash), join(to, episode.originals[id]));
-  }
-  if (!speaker) {
-    // The stand-in's voices are silence.
-    await rm(join(to, 'voices'), { recursive: true, force: true });
-    Object.assign(episode, { voices: {}, speakHere: true });
-  }
-  await writeFile(join(to, 'episode.json'), `${JSON.stringify(episode)}\n`);
-  await writeFile(join(to, 'diary.json'), `${JSON.stringify(briefly(await readDiary(paths, 2000)))}\n`);
-  if (rescued) await writeFile(join(to, 'THE-ACTUAL-FINAL.docx'), rescued);
-}
 
 async function stayUp(paths, gateway, engine) {
   const web = await fileList(join(HERE, 'web'));
@@ -118,7 +94,7 @@ try {
 
   if (options.out) {
     const rescued = name ? pretend.box.find(folder, name).bytes : null;
-    await keep(resolve(options.out), paths, number, rescued);
+    await keep(resolve(options.out), { paths, number, rescued, voices: !!speaker });
     say(`Saved to ${resolve(options.out)}`);
   }
   if (options.stay) await stayUp(paths, pretend.url, engine);

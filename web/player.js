@@ -1,4 +1,5 @@
 // The stage with its buttons, as both pages use it: the public one, and your private desk.
+import { told } from './diary.js';
 import { layOut } from './evidence.js';
 import * as sound from './sound.js';
 import { createStage } from './stage.js';
@@ -92,22 +93,6 @@ export function orIsIt({ family }, overrule) {
   };
 }
 
-/** "3 seconds", "4 minutes" */
-function howLong(ms) {
-  const [n, unit] = ms < 90e3 ? [Math.max(1, Math.round(ms / 1e3)), 'second'] : ms < 90 * 60e3 ? [Math.round(ms / 60e3), 'minute'] : [Math.round(ms / 3600e3), 'hour'];
-  return `${n} ${unit}${n === 1 ? '' : 's'}`;
-}
-
-const DID = {
-  looked: ({ files, note, times, took, over }) => [
-    times ? `Looked ${times} times${took ? `, ${howLong(took)} in all` : ''}.` : `Looked at ${files} file${files === 1 ? '' : 's'}.`,
-    over && `Somebody had saved over ${over > 1 ? `${over} of them` : 'one of them'}, so I kept what was in ${over > 1 ? 'them' : 'it'}.`,
-    note,
-  ].filter(Boolean).join(' '),
-  made: ({ number }) => `Made show ${number}.`,
-  'put back': ({ count }) => `Put ${count === 1 ? 'a lost paragraph' : 'the lost paragraphs'} back.`,
-  'slept badly': ({ why }) => `Slept badly. ${why ?? ''}`.trim(),
-};
 const when = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** The agent's diary. It comes oldest first, and is shown the other way up. */
@@ -115,7 +100,7 @@ export function writeDiary(entries) {
   $('.diary ul').replaceChildren(...entries.slice(-6).reverse().map((entry) => {
     const [line, time, words] = ['li', 'time', 'span'].map((name) => document.createElement(name));
     time.textContent = when.format(new Date(entry.at));
-    words.textContent = ` ${DID[entry.did]?.(entry) ?? ''}`;
+    words.textContent = ` ${told(entry)}`;
     line.append(time, words);
     return line;
   }));

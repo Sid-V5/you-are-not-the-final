@@ -102,13 +102,13 @@ test('the desk: choose a folder, look, read the episode, put back, overrule', as
   let state = await (await d.get('/api/desk')).json();
   assert.equal(state.box, 'connected');
   assert.equal(state.folder, 'The Fete');
-  assert.deepEqual(state.episodes.map(({ number, family, final, lost, answered }) => ({ number, family, final, lost, answered })), [
-    { number: 1, family: 3, final: 'Fete v2.docx', lost: 1, answered: 0 },
+  assert.deepEqual(state.episodes.map(({ made, ...one }) => one), [
+    { number: 1, family: 3, final: 'Fete v2.docx', lost: 1, answered: 0, newer: null },
   ]);
   assert.equal(state.diary.at(-1).did, 'looked');
 
   const show = await (await d.get('/api/episodes/1/episode.json')).json();
-  assert.deepEqual(show.answers, {});
+  assert.deepEqual([show.answers, show.newer], [{}, null]);
   const [cue, voice] = Object.entries(show.voices)[0];
   assert.ok(cue);
   const sound = await d.get(`/api/episodes/1/${voice.file}`);
@@ -124,6 +124,15 @@ test('the desk: choose a folder, look, read the episode, put back, overrule', as
   assert.equal(state.episodes[0].answered, 1);
 
   assert.deepEqual(await d.json(await d.post('/api/episodes/1/overrule', { id: show.family.copies[0].id })), [200, { number: 2 }]);
+
+  // Now the first show is only for watching: it doesn't ask you anything, and the desk doesn't say it's waiting for you.
+  assert.equal((await (await d.get('/api/episodes/1/episode.json')).json()).newer, 2);
+  state = await (await d.get('/api/desk')).json();
+  assert.deepEqual(state.episodes.map(({ number, newer }) => [number, newer]), [[2, null], [1, 2]]);
+  for (const [what, body] of [['put-back', { in: [key], out: [] }], ['overrule', { id: show.family.copies[1].id }]]) {
+    const [status, { error }] = await d.json(await d.post(`/api/episodes/1/${what}`, body));
+    assert.deepEqual([status, /newer show/.test(error)], [409, true], what);
+  }
 });
 
 test('the desk refuses other sites, odd requests and things that are not there', async (t) => {

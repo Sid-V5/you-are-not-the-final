@@ -81,15 +81,14 @@ const everHad = (other, one, at) => (one.sat[at] && onTerms(one, other) ? other.
 
 const time = (date) => Date.parse(date ?? '') || 0;
 const when = ({ copy }) => time(copy.saved ?? copy.date);
-const numberIn = ({ copy }) => Number(copy.name.match(/\d+(?=\D*$)/)?.[0] ?? 0);
+const text = ({ words }) => words.join(' ');
 
-/** What tells two copies' ages apart, best first. Less than nothing means a is older. */
+/** What tells two copies' ages apart, best first. Less than nothing means a is older. What they're called is not among it. */
 const CLUES = [
   ['saved', (a, b) => (a.copy.saved && b.copy.saved ? when(a) - when(b) : 0)],
   ['date', (a, b) => (when(a) && when(b) && when(a) - when(b)) || (a.copy.date && b.copy.date ? time(a.copy.date) - time(b.copy.date) : 0)],
   ['marks', (a, b) => (b.marks.size > 0) - (a.marks.size > 0)], // the one without any has been through another program since
-  ['name', (a, b) => numberIn(a) - numberIn(b)],
-  ['guess', (a, b) => a.words.length - b.words.length || a.copy.name.length - b.copy.name.length || (a.copy.name < b.copy.name ? -1 : 1)],
+  ['guess', (a, b) => a.words.length - b.words.length || text(a).localeCompare(text(b), 'en') || (a.id < b.id ? -1 : 1)],
 ];
 const clue = (a, b) => CLUES.find(([, compare]) => compare(a, b));
 const byAge = (a, b) => clue(a, b)?.[1](a, b) ?? 0;
@@ -98,7 +97,7 @@ const why = (older, newer) => (outgrown(older, newer) ? 'marks' : clue(older, ne
 /** Dates on files less than an hour apart may only be the order they were downloaded in. */
 const isGuess = (older, newer) => {
   const how = why(older, newer);
-  return how === 'name' || how === 'guess' || (how === 'date' && Math.abs(time(older.copy.date) - time(newer.copy.date)) < 3600e3);
+  return how === 'guess' || (how === 'date' && Math.abs(time(older.copy.date) - time(newer.copy.date)) < 3600e3);
 };
 
 /** Oldest first. The numbers have the first word, then the dates. */

@@ -102,6 +102,68 @@ test('if we stop between uploading and writing it down, the file is still known 
   assert.equal(h.names().length, 4);
 });
 
+test('an answer to an old show cannot undo a newer one', async (t) => {
+  const h = await looked(t);
+  await h.putBack(1, h.keys);
+  const added = 'The mayor is now coming after all, so somebody has to find the good chair for the front row.';
+  h.put('Fete v2.docx', await docx([...BASE, ...MAIN, added], { by: 'Tom', day: 9 }));
+  assert.deepEqual((await h.look()).news, [2]);
+  assert.deepEqual(await h.putBack(2, h.keys), { name: OURS });
+  const before = snapshot(h);
+  await assert.rejects(h.putBack(1, h.keys), /newer show about these copies/);
+  assert.deepEqual(snapshot(h), before);
+  const text = await textsIn(h.file(OURS).bytes);
+  for (const line of [added, LOST]) assert.ok(text.includes(line), line);
+});
+
+test('nothing goes into a final that somebody has worked on since the show', async (t) => {
+  const h = await looked(t);
+  const added = 'The mayor is now coming after all, so somebody has to find the good chair for the front row.';
+  h.put('Fete v2.docx', await docx([...BASE, ...MAIN, added], { by: 'Tom', day: 9 }));
+  const before = snapshot(h);
+  await assert.rejects(h.putBack(1, h.keys), /worked on Fete v2\.docx since that show/);
+  assert.deepEqual(snapshot(h), before);
+  assert.deepEqual(await readAnswers(h.paths), {}, 'and nothing is claimed');
+
+  // One look later there is a show about it as it is now.
+  assert.deepEqual((await h.look()).news, [2]);
+  await h.putBack(2, h.keys);
+  assert.ok((await textsIn(h.file(OURS).bytes)).includes(added));
+
+  h.pretend.box.remove(h.file('Fete v2.docx').id);
+  await assert.rejects(h.putBack(2, h.keys), /Fete v2\.docx has gone from the folder/);
+});
+
+test('saved again without a word changed: the file is made from the one that is there now', async (t) => {
+  const h = await looked(t);
+  h.put('Fete v2.docx', await docx([...BASE, ...MAIN], { by: 'Vera', day: 8 }));
+  assert.deepEqual((await h.look()).news, []);
+  await h.putBack(1, h.keys);
+  const { by, paragraphs } = await engine.readWord(h.file(OURS).bytes);
+  assert.equal(by, 'Vera');
+  assert.ok(paragraphs.some(({ text }) => text === LOST));
+});
+
+test('a copy that somebody made of our file is theirs, whatever it is called', async (t) => {
+  const h = await looked(t);
+  await h.putBack(1, h.keys);
+  const theirs = 'THE ACTUAL FINAL (4).docx';
+  h.put(theirs, h.file(OURS).bytes);
+  h.pretend.box.remove(h.file(OURS).id);
+  assert.deepEqual(await h.putBack(1, h.keys), { name: OURS });
+  assert.equal(versions(h, theirs), 1);
+});
+
+test('two files that could be the one we lost track of: both are left alone', async (t) => {
+  const h = await looked(t);
+  h.pretend.trouble = ({ method, path }) => (method === 'POST' && path.includes('/upload/') ? 'cut' : undefined);
+  await assert.rejects(h.putBack(1, h.keys), /Box stopped answering/);
+  h.pretend.trouble = () => undefined;
+  h.put('THE ACTUAL FINAL (2).docx', h.file(OURS).bytes);
+  assert.deepEqual(await h.putBack(1, h.keys), { name: 'THE ACTUAL FINAL (3).docx' });
+  assert.deepEqual([OURS, 'THE ACTUAL FINAL (2).docx'].map((name) => versions(h, name)), [1, 1]);
+});
+
 test('another family gets another file', async (t) => {
   const menu = ['Soup of the day is leek and potato with a warm roll from the bakery.', 'The pie is steak and ale and comes with mash and a great deal of gravy.'];
   const h = await home(t, {
@@ -144,9 +206,13 @@ test('bad requests are refused plainly', async (t) => {
   await assert.rejects(h.putBack(1, h.keys), /isn't being watched now/);
   assert.deepEqual(await readAnswers(h.paths), {});
 
-  await writeJson(h.paths.settings, { folder: h.folder, name: 'Fete' });
-  await writeFile(copyFile(h.paths, h.show.family.final, h.show.files[h.show.family.final]), '');
-  await assert.rejects(h.putBack(1, h.keys), /./);
+});
+
+test('a copy that got damaged here is fetched from Box again', async (t) => {
+  const h = await looked(t);
+  await writeFile(copyFile(h.paths, h.show.family.final, h.show.files[h.show.family.final]), 'half of it');
+  await h.putBack(1, h.keys);
+  assert.ok((await textsIn(h.file(OURS).bytes)).includes(LOST));
 });
 
 test('a button waits its turn, and gives up with a plain word', async (t) => {

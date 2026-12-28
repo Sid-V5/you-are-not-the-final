@@ -34,11 +34,23 @@ const player = createPlayer({
   uncover: () => { $('.poster').hidden = true; },
   bug: ({ made }) => `Your folder, ${day.format(new Date(made))}. Only you can see this page.`,
   async onAsk({ lost, show }) {
+    // There has been a newer show about these copies, so this one can't change anything any more.
+    const said = ({ key }) => show.answers[key] === 'in';
+    if (show.newer) return { in: lost.filter(said).map(({ key }) => key), out: lost.filter((one) => !said(one)).map(({ key }) => key) };
     const picks = await ask($('.show'), { lost, show });
     put = call(`episodes/${show.number}/put-back`, picks).catch((error) => ({ error: error.message }));
     return picks;
   },
   async onEnd(show) {
+    if (show.newer) {
+      finish({
+        heading: 'This one’s a repeat',
+        what: 'There’s been a newer show about these copies since. That’s the one to answer.',
+        buttons: [['Watch the newer one', () => watch(show.newer)], ['See the evidence', '#evidence']],
+        aside: '',
+      });
+      return;
+    }
     const result = await put;
     const final = show.family.copies.find(({ id }) => id === show.family.final).name;
     finish({
@@ -64,7 +76,8 @@ const fetchShow = async (number) => ({ base: `api/episodes/${number}/`, ...await
 /** The part of the desk under the show that is about this one show. */
 function about(show) {
   $('.evidence').hidden = false;
-  orIsIt(show, async (id) => watch((await call(`episodes/${show.number}/overrule`, { id })).number));
+  if (show.newer) $('.wrong').hidden = true;
+  else orIsIt(show, async (id) => watch((await call(`episodes/${show.number}/overrule`, { id })).number));
 }
 
 // ---------------------------------------------------------------- the rest of the desk
@@ -84,12 +97,12 @@ async function refresh() {
   press($('#latest'), () => watch(episodes[0].number), $('#now'));
 
   $('.guide .none').hidden = episodes.length > 0;
-  $('.guide ul').replaceChildren(...episodes.map(({ number, made, family, final, lost, answered }) => {
+  $('.guide ul').replaceChildren(...episodes.map(({ number, made, family, final, lost, answered, newer }) => {
     const line = document.createElement('li');
     const button = element('button', 'Watch');
     const waiting = lost - answered;
     press(button, () => watch(number), $('#now'));
-    line.append(element('b', final), element('span', ` was the final, out of ${family} copies. ${!lost ? 'Nothing was lost.' : waiting ? `${waiting} lost paragraph${waiting > 1 ? 's are' : ' is'} waiting for you.` : 'You’ve dealt with what was lost.'}`), element('small', day.format(new Date(made))), button);
+    line.append(element('b', final), element('span', ` was the final, out of ${family} copies. ${newer ? 'There’s been a newer show since.' : !lost ? 'Nothing was lost.' : waiting ? `${waiting} lost paragraph${waiting > 1 ? 's are' : ' is'} waiting for you.` : 'You’ve dealt with what was lost.'}`), element('small', day.format(new Date(made))), button);
     return line;
   }));
   writeDiary(diary);

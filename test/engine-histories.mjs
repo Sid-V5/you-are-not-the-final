@@ -130,7 +130,7 @@ export const KINDS = {
 };
 
 export function markFamily({ kept, final }, family, copies) {
-  const marks = { parents: 0, parentsRight: 0, final: 0, finalRight: 0, sure: 0, sureRight: 0, lost: 0, lostFound: 0, offered: 0, offeredRight: 0, alreadyIn: 0, wasCut: 0, cut: 0, cutFound: 0, cutSaid: 0, cutRight: 0, changes: 0, changesRight: 0 };
+  const marks = { parents: 0, parentsRight: 0, finalRight: 0, sure: 0, sureRight: 0, lost: 0, lostFound: 0, offered: 0, offeredRight: 0, alreadyIn: 0, wasCut: 0, cut: 0, cutFound: 0, cutSaid: 0, cutRight: 0, changes: 0, changesRight: 0 };
   const text = (id) => copies.find((one) => one.id === id)?.paragraphs.map((one) => one.text).join('\n');
   const truth = new Map(kept.map((one) => [one.id, one]));
 
@@ -146,7 +146,7 @@ export function markFamily({ kept, final }, family, copies) {
     if (text(said.from) === text(parent.id)) marks.parentsRight++;
   }
   const right = text(family.final) === text(final.id);
-  Object.assign(marks, { final: 1, finalRight: +right, sure: +family.sure, sureRight: +(family.sure && right) });
+  Object.assign(marks, { finalRight: +right, sure: +family.sure, sureRight: +(family.sure && right) });
   if (!right) return marks; // what got lost only means something once the final is right
 
   const line = [];
@@ -193,20 +193,34 @@ export function markFamily({ kept, final }, family, copies) {
   return marks;
 }
 
-/** Runs one kind of history over many seeds and adds up the marks. */
+/** What somebody would pick without us: the file that was saved last, and the one with the most words. */
+const PICKS = {
+  newest: ({ saved, date }) => Date.parse(saved ?? date),
+  longest: ({ paragraphs }) => paragraphs.reduce((sum, { text }) => sum + text.split(' ').length, 0),
+};
+
+/**
+ * Runs one kind of history over many seeds and adds up the marks. The family that counts is the biggest, because that is the one
+ * the page and the agent make their show about. If the final isn't in it, that is a wrong answer like any other.
+ */
 export function examine(kind, first, many, onEach = () => {}) {
   const total = {};
+  const add = (marks) => { for (const [name, n] of Object.entries(marks)) total[name] = (total[name] ?? 0) + n; };
   for (let seed = first; seed < first + many; seed++) {
     const random = dice(seed);
     const made = makeFamily(random, KINDS[kind]);
     const shuffled = made.copies.map((one) => [random.roll(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+    const says = ({ paragraphs }) => paragraphs.map(({ text }) => text).join('\n');
+    const truth = says(made.copies.find(({ id }) => id === made.final.id));
+    for (const [name, size] of Object.entries(PICKS)) add({ [name]: +(says(shuffled.reduce((a, b) => (size(b) > size(a) ? b : a))) === truth) });
+
     const { families, strangers } = familiesOf(shuffled);
-    total.whole = (total.whole ?? 0) + (families.length === 1 && !strangers.length);
-    const family = families.find((one) => one.copies.some((copy) => copy.id === made.final.id));
+    add({ whole: +(families.length === 1 && !strangers.length) });
+    const [family] = families;
     if (!family) continue;
     const have = new Set(family.copies.map((one) => one.id));
     const marks = markFamily({ ...made, kept: made.kept.filter((one) => have.has(one.id)) }, family, made.copies);
-    for (const [name, n] of Object.entries(marks)) total[name] = (total[name] ?? 0) + n;
+    add(marks);
     onEach({ seed, made, family, marks });
   }
   return total;
@@ -217,8 +231,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const kind of Object.keys(KINDS)) {
     const t = examine(kind, first, many);
     const of = (a, b) => `${a}/${b} (${(100 * a / Math.max(1, b)).toFixed(1)}%)`;
-    console.log(`${kind}, ${many} families
-  one family: ${of(t.whole, many)}   parent: ${of(t.parentsRight, t.parents)}   final: ${of(t.finalRight, t.final)}, when sure: ${of(t.sureRight, t.sure)}
+    console.log(`${kind}, ${many} folders
+  final: ${of(t.finalRight, many)}, when sure: ${of(t.sureRight, t.sure)}   taking the newest file: ${of(t.newest, many)}, the longest: ${of(t.longest, many)}
+  one family: ${of(t.whole, many)}   parent: ${of(t.parentsRight, t.parents)}
   lost paragraphs found: ${of(t.lostFound, t.lost)}   offers that are right: ${of(t.offeredRight, t.offered)}, already in the final: ${t.alreadyIn}, had been cut: ${t.wasCut}
   cut sentences noticed: ${of(t.cutFound, t.cut)}   cuts that are right: ${of(t.cutRight, t.cutSaid)}   better wordings that are right: ${of(t.changesRight, t.changes)}`);
   }

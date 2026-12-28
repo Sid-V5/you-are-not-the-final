@@ -2,7 +2,7 @@
 // The checks here stop other websites open in your browser from pressing those buttons.
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { connect as connectNow, look, overrule, putBack } from './lib/agent.mjs';
+import { connect as connectNow, latestShows, look, newerThan, overrule, putBack } from './lib/agent.mjs';
 import {
   briefly, episodeDir, episodeNumbers, paths as diskPaths, PlainError, readAnswers, readDiary, readEpisode,
   readSettings, writeJson,
@@ -37,6 +37,7 @@ const keys = (value) => Array.isArray(value) && value.length <= 500 && value.eve
 /** One line about each episode, newest first. */
 async function episodeList(paths) {
   const answers = await readAnswers(paths);
+  const latest = await latestShows(paths);
   const list = [];
   for (const number of (await episodeNumbers(paths)).reverse()) {
     const show = await readEpisode(paths, number);
@@ -49,16 +50,17 @@ async function episodeList(paths) {
       final: copies.find(({ id }) => id === final)?.name ?? null,
       lost: lost.length,
       answered: lost.filter(({ key }) => answers[key]).length,
+      newer: newerThan(latest, show),
     });
   }
   return list;
 }
 
-/** An episode, with what you have already decided about its lost paragraphs. */
+/** An episode, with what you have already decided about its lost paragraphs, and the number of a newer one if there is one. */
 async function episodeWithAnswers(paths, show) {
   const answers = await readAnswers(paths);
   const mine = show.family.lost.filter(({ key }) => answers[key]).map(({ key }) => [key, answers[key]]);
-  return { ...show, answers: Object.fromEntries(mine) };
+  return { ...show, answers: Object.fromEntries(mine), newer: newerThan(await latestShows(paths), show) };
 }
 
 /** files come from fileList, connect() is the agent's, and engine is only passed by tests. */

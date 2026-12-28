@@ -26,6 +26,20 @@ test('with nothing to go on but the text, it is never sure', () => {
   assert.equal(examine('nothing but the text', 5000, 40).sure, 0);
 });
 
+test('whatever the copies are called, the verdict is the same', () => {
+  const said = (copies) => {
+    const { copies: order, tree, final, sure, lost, cut } = familiesOf(copies).families[0];
+    return JSON.stringify([order.map(({ id }) => id), tree, final, sure, lost, cut]);
+  };
+  for (const kind of Object.values(KINDS)) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { copies } = makeFamily(dice(seed), kind);
+      const names = ['v9.docx', 'Speech (12).docx', ...copies.keys().map((n) => `${'final '.repeat(n)}${n * 7}.docx`)];
+      assert.equal(said(copies.map((one, i) => ({ ...one, name: names[i] }))), said(copies.map((one, i) => ({ ...one, name: names[copies.length - 1 - i] }))), `seed ${seed}`);
+    }
+  }
+});
+
 test('two families in one folder stay apart', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const random = dice(seed);

@@ -111,26 +111,32 @@ A file it can't add to safely is refused with "It's saved in an unusual way, so 
 ### `script.js`
 The running order and every word the host says, written by us and filled with facts from the family.
 
-- `questionsFor({ family }) → [{ q, kind, asks, id }]`: what the host asks, and which copy has to answer.
+- `questionsFor({ family }) → [{ q, kind, asks, id, skip }]`: what the host asks, and which copy has to answer. `skip` is that copy's paragraphs that were cut or lost. They have their own moment later on, so nobody says them before.
 - `writeShow({ family, strangers, texts, lines, zone, place, woke }) → [cue]`. `strangers` are `{ id, name, by }`. `texts` is `{ ID: [paragraph text] }` and includes the strangers and ghosts. `lines` is `{ q: { id, n } }`: which of its own sentences each guest answers with. `zone` is the time zone for "1:47 in the morning". `place` is where the folder is ("Box"), if we can put a file back there. `woke` is how it was before this look: `{ quiet: n, since: ISO, changed: [{ id, isNew }] }`, where `quiet` counts the looks that found nothing.
 - `castShow({ family })`: who gets which chair. The star is the copy everybody would have picked: the one saved last, or else the one with the loudest name.
 - `tagsFor(copies, strangers)`: a short name for each copy, for its name tag.
 
 The order never changes. What isn't there is left out:
 
-1. The star is already in the chair. "So. Are you the final?" "The sweater says..." It is NOT the final. If `sure` is false, it is PROBABLY not. All of this is over in fifteen seconds.
-2. Titles, the announcer, and the folder with every name in it. If the agent had looked three times or more without finding anything new, the host says how many.
-3. The sweater comes down. What the star wrote since the split, against what the final's side wrote. If it still has something the final's own line cut, it reads it out. It faints.
-4. Another copy, and its twin if it has one.
-5. The copy with the lost paragraphs on its lap. A ghost comes before anybody else.
+1. Two seconds of what's coming: the copy with the lost paragraphs on its lap. "Tonight: two lost paragraphs!"
+2. The star is already in the chair. "So. Are you the final?" "The sweater says..." It is NOT the final. If `sure` is false, it is PROBABLY not. All of this is over in under twenty seconds.
+3. Titles, the announcer, and the folder with every name in it. If the agent had looked three times or more without finding anything new, a strip says how many, and the file that turned up after that is marked as new.
+4. The sweater comes down. What the star wrote since the split, against what the final's side wrote. If it still has something the final's own line cut, it reads it out. It faints.
+5. The copy with the lost paragraphs. A ghost comes before anybody else. If nothing is lost, another copy sits here instead, with its twin if it has one.
 6. "The final is in the room tonight." If `sure` is false, the host says what else it could be. The spotlight finds it in the back row.
-7. The final meets its lost paragraphs, and the show waits while you decide.
-8. The folder again, with one more file in it. "Go home. Be one document." Credits.
+7. The final meets its lost paragraphs. One of them is read out, by a voice that takes its time. The show waits while you decide.
+8. The folder again, with one more file in it. "Go home. Be one document." Credits. They only thank what really took part.
+
+Nobody says the same sentence twice in a night, not even the host.
 
 ### `lines.js`
 - `sentencesOf([paragraph text]) → [{ n, text, paragraph }]`
-- `canBeSaid(sentence)`: two to twenty-two words
+- `canBeSaid(sentence)`: two to twenty-two words, and nothing about death, illness or anything else that shouldn't get a laugh
+- `answersOf(question, texts)`: the sentences a guest may answer that question with
 - `guessLines(questions, texts) → lines`, for when there is no model
+
+### `backchat.js`
+`backchat(kind, answer, said) → text|null`: what the host answers back, picked by rules from what the guest has just said ("sorry" gets "Sorry isn't a version number."). `said` is what he has said already tonight.
 
 ## The agent: `lib/agent.mjs`
 
@@ -138,10 +144,10 @@ The order never changes. What isn't there is left out:
 
 1. List the Box folder. If no `.docx` is new, changed or gone since last time, note it in the diary and stop.
 2. Read the new ones (at most 60 files of at most 15 MB) into `copies/`.
-3. If a file is different from last time, compare the version on disk with the one that's there now. If the old one has been through a sitting that the new one hasn't, somebody saved another copy over it, and it joins the family as a ghost. That only happens when it has something no other copy has. At most 20 old versions of each file are remembered, until the file leaves the folder. A new version of the same work is no ghost, and with no numbers there is no telling.
+3. If a file is new or different, compare its older versions with the one that's there now: the ones on this disk, and the ones Box itself still has (at most 60 downloads in one look). A free Box account keeps none, and being refused them counts as none. If an old one has been through a sitting that the new one hasn't, somebody saved another copy over it, and it joins the family as a ghost. That only happens when it has something no other copy has. At most 20 old versions of each file are remembered, until the file leaves the folder. A new version of the same work is no ghost, and with no numbers there is no telling. A version somebody put in Box's bin is left there.
 4. Work out the families. For each one of two copies or more, make a show if the verdict changed, if another paragraph got lost, or if somebody saved a newer copy that isn't the final.
 5. The model picks the lines (`lib/casting.mjs`), by number. It also says whether a lost paragraph is already in the final in other words, again by pointing at a paragraph. That adds a warning (`same: n` on that `Lost`, a paragraph number in the final), and never removes anything.
-6. The voices are made and the episode is saved.
+6. The voices are made and the episode is saved. Each guest gets a voice in the order they first speak (`lib/voices.mjs`), so the star, the ghost and the final never sound alike. A clip that is far too short for its line has broken off, and is asked for again. A line with no voice is counted in the diary, with the reason.
 
 Its own file, `THE ACTUAL FINAL.docx`, is skipped while it is exactly as we left it. Once you have worked on it, it is a copy like any other, and it is never written over: the next go makes `(2)`.
 
@@ -158,14 +164,14 @@ Runs from `bin/look`: every 15 minutes by a Fly.io automation, which wakes the S
 /home/show/                    mode 0700
   settings.json                { "folder": "BOX_ID", "name": "Speech", "zone": "Europe/London" }
   copies/ID-SHA1.docx          what it has read
-  read.json                    what each file in the folder was when last read, its older versions, and which files are ours
+  read.json                    what each file in the folder was when last read, its older versions (with Box's own number for the ones Box has), and which files are ours
   answers.json                 { KEY: "in"|"out" }: what you decided about each lost paragraph
   episodes/N/episode.json      and episodes/N/voices/NN.mp3
   spoken/HASH.mp3              every line said before, by voice and text, so it is never paid for twice
   diary.jsonl                  { "at", "did": "looked"|"made"|"put back"|"slept badly", ... }
 ```
 
-The diary is shown on the public page, so it holds only counts, episode numbers and our own words: never a file name or anything from inside a file. An entry for a look can have `over`: how many files something else had been saved over since the last one. On the pages, quiet looks in a row become one entry with `times`.
+The diary is shown on the public page, so it holds only counts, episode numbers and our own words: never a file name or anything from inside a file. An entry for a look has `took`, in milliseconds, and can have `over`: how many files something else had been saved over since the last one. On the pages, quiet looks in a row become one entry with `times`, and `took` for all of them together.
 
 Every path hangs off `SHOW_ROOT` (default `/`) so tests can use a folder.
 
@@ -183,12 +189,13 @@ The stage plays these in order. `say` cues have a `voice`.
 
 | cue | fields |
 |---|---|
+| `tease` | `id`, `seat`, `holding: [Lost key]`: who is coming up, for two seconds, before the show opens |
 | `enter` | `id`, `seat: 1\|2\|3`, `mood`, `holding?: [Lost key]`, `already?: true` for whoever is in the chair when the show opens |
-| `caption` | `big`, `small`: a file name and a fact about it. `quick?: true` doesn't wait long |
-| `say` | `n`, `who: "host"\|"announcer"\|ID`, `text`, `aloud?` (what the voice reads when it differs, "final version 2" for `final_v2`), `mood?`, `from?: { id, paragraph }` when it is a real line of a file, `key?` for a lost paragraph read out in full, `reads?: "NOT"\|"NOT?"`: the host's own sweater comes up, with this word knitted on it |
+| `caption` | `big`, `small`: a file name and a fact about it |
+| `say` | `n`, `who: "host"\|"announcer"\|ID`, `text`, `aloud?` (what the voice reads when it differs, "final version 2" for `final_v2`), `mood?`, `from?: { id, paragraph }` when it is a real line of a file, `key?` for a lost paragraph read out in full, `aside?: true` when the host says it over his shoulder and the camera stays on the guest, `reads?: "NOT"\|"NOT?"`: the host's own sweater comes up, with this word knitted on it |
 | `verdict` | `id`, `final: true\|false`: the stamp |
 | `titles` | |
-| `folder` | `place`, `ids`, `added?`: the names in the folder, and the new one |
+| `folder` | `place`, `ids`, `fresh?: ID` for the file that has just turned up, `added?`: the name of the one we put there |
 | `sweater` | the evidence comes down on a hanger |
 | `faint` | `id`: goes over sideways, chair and all |
 | `twin` | `id`, `of`: a twin pops up beside the other |
@@ -239,11 +246,13 @@ Every `POST` is sent as `Content-Type: application/json` (an empty body is fine)
 
 The helpers are `lib/connectors.mjs`, `lib/think.mjs` and `lib/voice.mjs`.
 
+`tools/numbers.mjs FOLDER` counts how Word's numbers behave in any Word files you have. It prints counts and nothing else.
+
 ## The demo folder: `demo/`
 
 A best man's speech four people have "helped" with, plus an invoice that isn't related to anybody. `demo/speech.mjs` holds the text of every copy, and which day each turned up. `tools/make-demo.mjs` turns it into Word files with dates, authors and sitting numbers like Word's own:
 
 - `demo/folder/`: the nine files in the folder on the morning of the wedding.
-- `demo/saved-over/`: Nadia's version of `Best man speech_final.docx`, which Tom saved over.
+- `demo/saved-over/`: Nadia's version of `Best man speech_final.docx`, which Tom saved over. The story takes place in a free Box account, which keeps no older versions.
 
 `tools/fill-box.mjs` puts them into a real Box folder, one day at a time (`monday`, `thursday`, `saturday`), so that the agent sees what somebody who was watching would have seen. It leaves the folder alone if there is anything else in it. `tools/rehearse.mjs` does the same with a pretend Box.

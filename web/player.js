@@ -19,7 +19,7 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
 
   function put(show) {
     $('.bug').textContent = bug(show);
-    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, show);
+    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches'), room: $('.room') }, show);
   }
 
   let hasty; // Skip was pressed before the show had started

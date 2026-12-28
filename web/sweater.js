@@ -89,10 +89,13 @@ function garment({ name, width, height, patterns, belly, hanger, base = '#0f8a4a
 
 const at = (n) => n.toFixed(1);
 
+/** What there's room for: the newest copies, and the paragraphs that aren't the same everywhere. */
+export const ROOM = { copies: 14, paragraphs: 34 };
+
 /** The results. */
 export function sweater({ name, knit, tags, hanger = true }) {
-  const columns = choose(knit, 34);
-  const rows = knit.rows.slice(-14);
+  const columns = choose(knit, ROOM.paragraphs);
+  const rows = knit.rows.slice(-ROOM.copies);
   const [cell, tall] = [Math.min(27, 560 / columns.length), Math.min(36, 320 / rows.length)];
   const used = [...new Set(rows.flatMap((row) => columns.map((c) => row.stitches[c])).filter((n) => n !== null))];
 

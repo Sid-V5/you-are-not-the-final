@@ -18,7 +18,7 @@ The other seven don't get a chair. One of them, `final_invoice_marquee`, isn't e
 
 The host is a stapler called Monty Clinch. He reads the results off a sweater his mother knitted: one row for each copy, one stitch for each paragraph, a hole where a copy hasn't got it. Then the show stops and hands you the needle. Each lost paragraph is a loose thread. Stitch one in, and you see it land in the Word page. Nothing is stitched in for you.
 
-Then Monty staples it, and one new file appears in your Box folder: `THE ACTUAL FINAL.docx`. It's the final, with what you stitched in added as Word's own tracked changes, under Nadia's name. Your files are never changed, renamed or deleted.
+Then Monty staples it, and one new file appears in your Box folder: `THE ACTUAL FINAL.docx`. It's the final, with what you stitched in added as Word's own tracked changes, under Nadia's name. Your files are never changed, renamed or deleted. If you've worked on `THE ACTUAL FINAL.docx`, that's yours now too, and the next one is called `THE ACTUAL FINAL (2).docx`.
 
 ## Cut, or lost?
 
@@ -71,7 +71,7 @@ We made up 1,000 folders whose whole history we knew. People add, cut, reword an
 | Found the lost paragraphs, once it had the right final | 2,460 of 2,475 | 2,202 of 2,357 | 1,931 of 2,417 | 729 of 782 |
 | What it offered to put back really was lost | 2,460 of 2,463 | 2,202 of 2,213 | 1,931 of 1,950 | 729 of 897 |
 
-So with some copies missing it picks the wrong final about one time in eight. Mostly it falls for an old copy that somebody opened again and changed a little, or for a side copy that has had far more work than the real one. It's only sure about one time in three, and even then it was wrong seven times. The rest of the time Monty says "PROBABLY not", and you can tell him which copy it should have been. Then he does the show again.
+If two copies say exactly the same, either of them counts as the final. So with some copies missing it picks the wrong one about one time in eight. Mostly it falls for an old copy that somebody opened again and changed a little, or for a side copy that has had far more work than the real one. It's only sure about one time in three, and even then it was wrong seven times. The rest of the time Monty says "PROBABLY not", and you can tell him which copy it should have been. Then he does the show again.
 
 Run the same 1,000 yourself, in about a minute:
 
@@ -95,7 +95,9 @@ The page can do the sums on files you drop on it. It can't do what the agent doe
 - It only reads `.docx`. It leaves pictures, comments, headers and footnotes in the final exactly as they are, but it doesn't compare them.
 - It can't give back something it has never seen. If a paragraph was written and saved over between two looks, it's gone, unless your Box plan keeps older versions.
 - It reads the first 60 Word files in a folder, and remembers the last 20 versions of each.
-- If somebody retyped a paragraph from scratch, it can look new.
+- If somebody retyped a paragraph from scratch, it can look new. And it never offers you anything shorter than six words.
+- Who wrote what is whatever name Word saved in the file. Anybody can change that.
+- The sweater has room for 14 copies and 34 paragraphs. It shows the newest copies, and mostly the paragraphs that differ. The maths uses them all.
 - The sentences Gemini chooses from go to Google, and what's said goes to Deepgram to be spoken. If you put your own folder on the public page, neither happens: it's all worked out in your browser.
 - With a free Gemini key, [Google's terms](https://ai.google.dev/gemini-api/terms) let it use what you send to improve its products. For a folder that matters, use a paid key, or leave Gemini out: a simple rule then picks the lines, and it makes no difference to which copy is the final.
 

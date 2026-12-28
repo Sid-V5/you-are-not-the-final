@@ -84,7 +84,7 @@ function offerToForget(show) {
     const began = performance.now();
     const { families: [family] } = familiesOf(form.elements.memory.value === 'kept' ? all : all.filter(({ gone }) => !gone));
     tell(family, Math.max(1, Math.round(performance.now() - began)));
-    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, { ...show, family: { ...family, knit: inTheirColours(family.knit) } });
+    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches'), room: $('.room') }, { ...show, family: { ...family, knit: inTheirColours(family.knit) } });
   };
 }
 function forget() {

@@ -1,6 +1,6 @@
 // The knitting, laid out flat so you can check it. Point at a stitch and the label says what it is.
 import { safe } from './cast.js';
-import { mark, sweater } from './sweater.js';
+import { mark, ROOM, sweater } from './sweater.js';
 import { tagsFor } from './engine/script.js';
 
 const WASHING = `<p class="wash"><svg viewBox="0 0 208 48" aria-hidden="true"><path d="M4 12l6 28h32l6-28M2 14q6 6 12 0t12 0t12 0t12 0M80 8L56 42h48zM114 40q0-18 18-18h24v18zM132 22q0-10 10-10h14v10M170 8h34v34h-34zM187 25m-12 0a12 12 0 1 0 24 0a12 12 0 1 0-24 0"/>
@@ -8,10 +8,16 @@ const WASHING = `<p class="wash"><svg viewBox="0 0 208 48" aria-hidden="true"><p
 
 const weekday = (iso, zone) => (iso ? ` on ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: zone }).format(new Date(iso))}` : '');
 
-/** Fills the drawing, the care label beside it and the family tree. */
-export function layOut({ svg, care, tree }, show) {
+/** Fills the drawing, the care label beside it and the family tree. `room` says so if the sweater is too small for it all. */
+export function layOut({ svg, care, tree, room }, show) {
   const { family, texts, zone } = show;
   const tags = tagsFor(family.copies);
+  const over = [
+    family.knit.rows.length > ROOM.copies && `the newest ${ROOM.copies} of these ${family.knit.rows.length} copies`,
+    family.knit.columns > ROOM.paragraphs && `${ROOM.paragraphs} of these ${family.knit.columns} paragraphs, mostly the ones that differ`,
+  ].filter(Boolean);
+  room.hidden = !over.length;
+  room.textContent = over.length ? `There was only wool for ${over.join(', and for ')}. The maths uses them all.` : '';
   svg.innerHTML = sweater({ name: 'flat', knit: family.knit, tags, hanger: false });
   const { x, y, width, height } = svg.getBBox();
   svg.setAttribute('viewBox', [x - 8, y - 8, width + 16, height + 16].map((n) => n.toFixed(0)).join(' '));

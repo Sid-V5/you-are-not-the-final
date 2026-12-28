@@ -16,6 +16,7 @@ export function wake() {
     voices = audio.createAnalyser();
     voices.fftSize = 512;
     voices.connect(out);
+    window.speechSynthesis?.getVoices(); // the first time anybody asks, there are none yet
   }
   if (audio.state !== 'running') audio.resume().catch(() => {});
 }

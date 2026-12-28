@@ -278,7 +278,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
   }
 
   /** The names in the folder, on a card. `added` is the one that has just been put there. */
-  function folder({ place, ids, added, fresh }) {
+  function folder({ place, ids, added, fresh, note }) {
     const files = ids.map((id) => ({ ...known(id), stranger: show.strangers.some((one) => one.id === id) }));
     const shown = files.length > IN_FOLDER ? files.slice(0, IN_FOLDER - 1) : files;
     const page = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2h14l6 6v18H2z" fill="#fff8e4" stroke="#1d1024" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 12h12M6 17h12M6 22h8" stroke="#b9ad98" stroke-width="2.5"/></svg>';
@@ -286,7 +286,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     const el = $('.listing');
     el.innerHTML = `<p>${safe(place ? `Your ${place} folder` : 'Your folder')}</p><ul>
       ${added ? `<li class="added">${page}<span><b>${safe(added)}</b><small>${put === 1 ? 'With the lost paragraph put back, as a tracked change' : `With ${put} lost paragraphs put back, as tracked changes`}</small></span></li>` : ''}
-      ${shown.map(({ id, name, stranger }) => `<li class="${stranger ? 'stranger' : /final/i.test(name) && !added ? 'says' : ''}">${page}<span>${safe(name)}</span>${id === fresh ? '<em>new</em>' : ''}</li>`).join('')}
+      ${shown.map(({ id, name, stranger }) => `<li class="${stranger ? 'stranger' : (note ? id === fresh : /final/i.test(name) && !added) ? 'says' : ''}">${page}<span>${safe(name)}</span>${id === fresh ? `<em>${safe(note ?? 'new')}</em>` : ''}</li>`).join('')}
       ${files.length > shown.length ? `<li><span>and ${files.length - shown.length} more</span></li>` : ''}</ul>`;
     el.style.setProperty('--rows', Math.max(7, el.querySelectorAll('li').length + (added ? 1.6 : 0)));
     el.hidden = false;
@@ -508,6 +508,18 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         }
       }
       await wait(added ? 500 : 200);
+    },
+
+    /** Somebody saves a file on top of the one with the note on it. */
+    async over({ by }) {
+      const note = $('.listing em');
+      note.textContent = by;
+      note.classList.add('over');
+      sound.sounds.stamp();
+      shake();
+      await move(note, [{ transform: 'rotate(9deg) scale(5)', opacity: 0 }, { transform: 'rotate(-4deg)', opacity: 1 }], 190, 'ease-in');
+      crowd('gasp');
+      await wait(350);
     },
 
     async twin({ id, of }) {

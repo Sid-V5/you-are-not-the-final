@@ -197,7 +197,8 @@ The stage plays these in order.
 | `say` | `n`, `who: "host"\|"announcer"\|ID`, `text`, `aloud?` (what the voice reads when it differs, "final version 2" for `final_v2`), `mood?`, `from?: { id, paragraph }` when it is a real line of a file, `key?` for a lost paragraph read out in full, `aside?: true` when the host says it over his shoulder and the camera stays on the guest, `reads?: "NOT"\|"NOT?"`: the host's own sweater comes up, with this word knitted on it |
 | `verdict` | `id`, `final: true\|false`: the stamp |
 | `titles` | |
-| `folder` | `place`, `ids`, `fresh?: ID` for the file that has just turned up, `added?`: the name of the one we put there |
+| `folder` | `place`, `ids`, `fresh?: ID` for the file that has just turned up, `note?`: the word beside it, "new" if there isn't one, `added?`: the name of the one we put there |
+| `over` | `by`: somebody saves over the `fresh` file, and the word beside it becomes their name |
 | `sweater` | the evidence comes down on a hanger |
 | `faint` | `id`: goes over sideways, chair and all |
 | `twin` | `id`, `of`: a twin pops up beside the other |
@@ -221,6 +222,7 @@ A `say` or `caption` may have `knit: { id?, columns? }`: the camera looks at the
 | `mend.js` | `mend(element, { lost, show, skipped })` hands you the needle: the final's row in an embroidery hoop with a hole for each lost paragraph, and beside it the same place in the Word page. Gives `{ in: [key], out: [key] }` when Monty has stapled it |
 | `player.js`, `evidence.js`, `diary.js` | what both pages share: the stage with its buttons, the knitting laid flat to check, the diary in words |
 | `main.js`, `own.js` | the public page, and a visitor's own files |
+| `toast.js` | `loseLine(line, demo, copies)` puts a visitor's line into the version of the speech that was saved over, as real Word bytes, and has the engine sort out the folder with that instead of Nadia's. Gives an episode of `kind: "toast"`, written by `writeLoss` in `engine/script.js`, or throws an error whose message is for the visitor. What Monty says in it and doesn't say in the big show is in `web/toast/`, recorded by `tools/say-toast.mjs`. Run that again after a new recording of the big show |
 
 The pages allow no inline scripts or styles, and load nothing from anywhere else.
 

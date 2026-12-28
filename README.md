@@ -4,7 +4,7 @@
 
 Your Box folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
-**[Watch the show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
+**[Watch the show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Lose a line of your own](https://DEMO-ADDRESS/#toast)** (type one, and see if it finds it) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
 
 ## Tonight's guests
 
@@ -101,9 +101,11 @@ The page can do the sums on files you drop on it. It can't do what the agent doe
 
 ## Try it now, with no accounts
 
-Open [the page](https://DEMO-ADDRESS/#yours) and drop in your own Word files.
+**[Lose a line of your own.](https://DEMO-ADDRESS/#toast)** Write one sentence for the best man's speech. It goes into a real Word file, Tom's file goes on top of it, and the code that runs on the Sprite has to find it again. Nobody tells it what to look for. Then you can download the mended Word file, with your line in it as a tracked change by "You". Here the page keeps the copy that Tom saved over, which in your Box folder is the Sprite's job. Take its memory away, and your line is gone for good.
 
-Or run the whole thing with Node 22 or newer. This plays the week before the wedding in a pretend Box, has the agent look in every evening, and leaves both pages up at `localhost:8080` and `localhost:8081`:
+**[Or put your own folder on.](https://DEMO-ADDRESS/#yours)** Drop in your own Word files. They stay in your browser too.
+
+**Or run the whole thing** with Node 22 or newer. This plays the week before the wedding in a pretend Box, has the agent look in every evening, and leaves both pages up at `localhost:8080` and `localhost:8081`:
 
 ```bash
 npm run rehearse -- --stay

@@ -371,6 +371,46 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   return cues;
 }
 
+/**
+ * The short show about a line that a visitor put into the speech. `mine` is the version it was in, `over` is the file that has
+ * been saved on top of it, and `feels` is what the final has to say, as in the big show: { text, paragraph }.
+ */
+export function writeLoss({ family, strangers = [], texts, zone, mine, over, feels }) {
+  const { copies, final, of, called } = castShow({ family });
+  const [lost] = family.lost;
+  const files = [...copies, ...strangers].map(({ id }) => id);
+  const holding = files.filter((id) => texts[id].some((text) => text.includes(lost.text))).length;
+  const [{ name, saved }, { by }] = [of(mine), of(over)];
+  let n = 0;
+  const say = (who, text, more = {}) => {
+    const read = who === 'host' ? aloud(text) : text;
+    return { cue: 'say', n: ++n, who, text, ...(read !== text && { aloud: read }), ...more };
+  };
+  return [
+    { cue: 'folder', ids: files, fresh: over, note: 'yours' },
+    { cue: 'caption', big: `${read(saved, zone, { weekday: 'long' })}, ${clock(saved, zone)}`, small: `You save your line in ${name}` },
+    say('host', `${capital(onDay(saved, zone).trim())} you put your line in the speech.`),
+    { cue: 'over', by },
+    { cue: 'caption', big: `Then ${by} saves over it`, small: 'Same name, older copy, no questions asked' },
+    say('host', `Then ${by} saved his old copy on top of you. Classic ${by}.`),
+    { cue: 'caption', big: `Your line is in ${holding} of these ${files.length} files`, small: 'Every word of them looked through, just now' },
+    say('host', `${capital(inWords(files.length))} files, and your line is in ${holding ? inWords(holding) : 'none'} of them.`),
+    { cue: 'enter', id: mine, seat: 3, mood: 'cry', holding: [lost.key] },
+    { cue: 'caption', big: `${name}, as it was${onDay(saved, zone)}`, small: 'Saved over. Has one paragraph that is in no file any more' },
+    say('host', 'Somebody saved over you! So who is this little one?'),
+    { cue: 'reunion', id: final.id, from: mine, keys: [lost.key] },
+    { cue: 'caption', big: final.name, small: `${family.sure ? 'The real final' : 'Probably the final'}. It never got your line` },
+    say('host', `${called(final)}. Here's a paragraph you've never met.`),
+    say(mine, lost.text, { mood: 'soft', key: lost.key, from: { id: mine, paragraph: texts[mine].indexOf(lost.text) } }),
+    say('host', 'How do you feel?'),
+    say(final.id, feels.text, { mood: 'cry', from: { id: final.id, paragraph: feels.paragraph } }),
+    say('host', 'Does it go back in?', { aside: true }),
+    { cue: 'ask', keys: [lost.key] },
+    say('host', 'Go home. Be one document.', { when: 'in' }),
+    say('host', 'Cold. Very cold. Go home.', { when: 'out' }),
+  ];
+}
+
 function howMany(copies, saysFinal) {
   if (copies < 2) return '';
   if (!saysFinal) return 'Not one of them says which is the final.';

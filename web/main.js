@@ -2,12 +2,12 @@
 import { layOut } from './evidence.js';
 import { createFront } from './front.js';
 import { mend } from './mend.js';
-import { filesFrom, readFiles, showsFrom, shuffled } from './own.js';
+import { filesFrom, filesOf, readFiles, showsFrom, shuffled } from './own.js';
 import { createPlayer, finish, orIsIt, putBackIn, writeDiary } from './player.js';
 import * as sound from './sound.js';
+import { loseLine, placeIn } from './toast.js';
 import { familiesOf } from './engine/family.js';
 import { rescue } from './engine/rescue.js';
-import { readWord } from './engine/word.js';
 
 const $ = (selector) => document.querySelector(selector);
 const RECORDED = 'recorded/';
@@ -27,6 +27,7 @@ const player = createPlayer({
   bug({ kind, made }) {
     if (kind === 'yours') return 'Your files. Nothing leaves this browser.';
     if (kind === 'swapped') return 'Same files, names swapped round';
+    if (kind === 'toast') return 'Your line. Nothing leaves this browser.';
     const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(made));
     return `${kind === 'rehearsal' ? 'Rehearsal' : 'Recorded on the Sprite'}, ${day}. Made-up folder.`;
   },
@@ -51,11 +52,10 @@ const yours = (copies, last, final) => {
 
 /** The Word files behind a show: a visitor's are in memory, and the made-up ones are fetched when they're needed. */
 let fetched;
-async function copiesOf({ copies, family, strangers, originals }) {
-  if (copies) return copies;
-  return fetched ??= Promise.all([...family.copies, ...strangers].map(async ({ id, name, gone }) => {
-    const bytes = new Uint8Array(await (await fetch(RECORDED + originals[id])).arrayBuffer());
-    return { id, name, gone, bytes, ...await readWord(bytes) };
+async function copiesOf(show) {
+  return show.copies ?? (fetched ??= filesOf(show, async (file) => new Uint8Array(await (await fetch(RECORDED + file)).arrayBuffer())).catch((error) => {
+    fetched = null; // so that it can be tried again
+    throw error;
   }));
 }
 
@@ -64,12 +64,14 @@ function offerToForget(show) {
   const form = $('.memory');
   form.hidden = !show.family.copies.some(({ gone }) => gone);
   form.reset();
+  const keeper = show.kind === 'toast' ? 'this page' : 'the Sprite';
+  form.querySelector('[value=kept] + span').textContent = `With what ${keeper} kept`;
   const tell = ({ copies, lost }, took) => {
     const kept = copies.filter(({ gone }) => gone).length;
     form.querySelector('b').textContent = lost.length;
     form.querySelector('[role=status] span').textContent = [
       `paragraph${lost.length === 1 ? '' : 's'} missing.`,
-      kept ? `${lost.length === 1 ? 'It was' : 'They were'} in a copy that somebody saved over. Only the Sprite still has it.` : 'Nobody would ever have known.',
+      kept ? `${lost.length === 1 ? 'It was' : 'They were'} in a copy that somebody saved over. Only ${keeper} still has it.` : 'Nobody would ever have known.',
       took && `(Worked out again just now, in your browser, in ${took} ms.)`,
     ].filter(Boolean).join(' ');
   };
@@ -93,6 +95,7 @@ function forget() {
 function afterwards(show) {
   const { family, kind, before } = show;
   const chosen = picks;
+  const mine = kind === 'toast';
   const final = family.copies.find(({ id }) => id === family.final).name;
 
   async function download() {
@@ -114,24 +117,52 @@ function afterwards(show) {
       : `It’s ${family.sure ? '' : 'probably '}${final}. Nothing was put back into it.`,
     buttons: [
       chosen.length && ['Download it', download],
+      show === demo && !$('#toast').hidden && ['Lose a line of your own', '#toast'],
       !$('.memory').hidden && ['Take its memory away', forget],
-      ['Swap all the names round', swap],
+      !mine && ['Swap all the names round', swap],
+      mine && ['Lose another line', '#toast'],
       kind === 'yours' ? ['Did I get it wrong?', '#wrong'] : ['Put your own folder on', '#yours'],
-      ['Watch it again', () => play(show)],
+      mine ? ['Watch the big show', () => play(demo)] : ['Watch it again', () => play(show)],
     ],
     aside: {
       yours: family.sure ? 'All of this happened in your browser.' : 'I wasn’t certain it’s this one. If I got it wrong, tell me which it is and I’ll do the show again.',
+      toast: 'This page kept the copy that Tom saved over. In your Box folder, that’s the Sprite’s job.',
       swapped: before === family.final ? 'It’s the same document as last time. Names don’t count.'
         : 'It’s not the same document as last time. These files don’t all say when they were saved, so I was guessing.',
     }[kind] ?? 'With a real folder this lands back in your Box, next to the others.',
   });
 }
 
+// ---------------------------------------------------------------- a line of your own
+
+function invite() {
+  const place = placeIn(demo);
+  const form = $('.invite');
+  const [line, button, trouble] = ['textarea', 'button', '.said'].map((one) => form.querySelector(one));
+  $('#toast').hidden = !place;
+  if (!place) return;
+  for (const part of ['name', 'above', 'below']) form.querySelector(`.${part}`).textContent = place[part];
+  line.onkeydown = (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault(); // one line is all you get
+    form.requestSubmit();
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    sound.wake(); // while it's still your press
+    button.disabled = true;
+    await copiesOf(demo).then((copies) => loseLine(line.value.trim() || line.placeholder, demo, copies))
+      .then((show) => { trouble.hidden = true; return play(show); })
+      .catch((error) => { trouble.hidden = false; trouble.textContent = error.message; });
+    button.disabled = false;
+  };
+}
+
 // ---------------------------------------------------------------- your own folder
 
 function said(text) {
-  $('.said').hidden = !text;
-  $('.said').textContent = text;
+  $('#yours .said').hidden = !text;
+  $('#yours .said').textContent = text;
 }
 
 async function take(files) {
@@ -170,6 +201,7 @@ const front = createFront($('.front'), (seen) => {
 });
 player.pose(demo, screen);
 offerToForget(demo);
+invite();
 $('#start').onclick = () => {
   sound.wake();
   sound.sounds.jingle();

@@ -100,6 +100,13 @@ button:disabled { opacity: .6; cursor: default; }
   .done p { font-size: 14px; line-height: 1.25; }
 }
 
+/* ---------------------------------------------------------------- a line of your own, typed straight into the speech */
+.invite { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; width: min(760px, 100%); }
+.invite .writing { padding-block: 22px; }
+.invite .writing p { color: #6f6572; }
+.invite textarea { display: block; width: calc(100% + 2em); min-height: 4em; margin: 0 -1em .8em; padding: .5em calc(1em - 3px); border: 3px dashed var(--rose); border-radius: 6px; background: #ffe8f1; color: #a3123a; font: inherit; resize: none; field-sizing: content; }
+.invite textarea::placeholder { color: #a3123a; opacity: .7; }
+
 /* ---------------------------------------------------------------- the rest of the page is the rest of the sweater */
 .knitwear { padding: 54px var(--side) 70px; background: #b3123a url(knit.svg); background-size: 26px 22px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 26px; }
 .knitwear h2 { margin: 0; font: 400 clamp(30px, 4.4vw, 60px)/1.04 Bowlby, Impact, sans-serif; color: var(--gold); text-align: center; text-shadow: 0 5px 0 var(--ink), 0 0 26px #1d1024; text-wrap: balance; }
@@ -173,6 +180,8 @@ footer { padding-bottom: 46px; background: url(leopard.svg); }
   .bug { font-size: 12.5px; line-height: 1.25; }
   .controls button { font-size: 14px; padding: 4px 9px 5px; white-space: nowrap; }
   .after { padding: 16px 14px 14px; bottom: 14px; }
+  .after-buttons { gap: 10px; }
+  .after-buttons .button:not(.big) { padding: 7px 11px 8px; font-size: 16px; }
   .label, .steps .label { padding: 16px 26px; }
 }
 @media (max-height: 480px) and (min-width: 560px) { /* a phone on its side */

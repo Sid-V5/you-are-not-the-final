@@ -41,11 +41,23 @@ export async function readFiles(files) {
   return { copies, refused };
 }
 
-/** One show for each family among the copies, biggest first. `final` is the copy you say it is, if you've overruled us. */
-export function showsFrom(copies, final) {
+/** The Word files behind a recorded show. `read` gives the bytes of one of them. */
+export const filesOf = ({ family, strangers, originals }, read) => Promise.all([...family.copies, ...strangers].map(async ({ id, name, gone }) => {
+  const bytes = await read(originals[id]);
+  return { id, name, gone, bytes, ...await readWord(bytes) };
+}));
+
+/** What the engine makes of some copies: { families, strangers, texts }, the biggest family first. */
+export function sortOut(copies, final) {
   const { families, strangers: odd } = familiesOf(copies, { final });
   const texts = Object.fromEntries(copies.map(({ id, paragraphs }) => [id, paragraphs.map(({ text }) => text)]));
   const strangers = odd.map((id) => copies.find((copy) => copy.id === id)).filter(({ id }) => texts[id].length).map(({ id, name, by }) => ({ id, name, by }));
+  return { families, strangers, texts };
+}
+
+/** One show for each family among the copies. `final` is the copy you say it is, if you've overruled us. */
+export function showsFrom(copies, final) {
+  const { families, strangers, texts } = sortOut(copies, final);
   return families.map((family) => {
     const lines = guessLines(questionsFor({ family, strangers }), texts);
     return { kind: 'yours', family, strangers, texts, zone, voices: {}, speakHere: true, cues: writeShow({ family, strangers, texts, lines, zone }) };

@@ -20,7 +20,7 @@ test('a first look makes one show, saves it whole and notes it in the diary', as
   assert.equal(show.number, 1);
   assert.equal(show.kind, 'rehearsal');
   assert.equal(show.folder, 'Fete');
-  assert.equal(show.model, 'gemini-flash-latest');
+  assert.equal(show.model, 'gemini-flash-lite-latest');
   assert.equal(show.asked, 1);
   assert.equal(nameOf(show, show.family.final), 'Fete v2.docx');
   assert.deepEqual(show.family.lost.map(({ text }) => text), [LOST]);

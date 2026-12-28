@@ -160,6 +160,17 @@ function reason({ star, final, newest, copies }, family, texts) {
   return `You had your chance. ${wrote ?? `The other${copies.length > 2 ? 's' : ' one'} went on without you.`}`;
 }
 
+const NAMELESS = /^(document|doc|untitled|new( microsoft)?( word)? document)[\s_-]*\d*( ?\(\d+\))?$/i; // what Word and Windows call them
+const NEARLY = 0.75;
+
+/** Why it's this one, in a few words, if there is something to say. */
+function praise({ name, id }, { carries, changes }) {
+  const share = changes ? carries[id] / changes : 0;
+  const all = share === 1 ? 'everything they did is in you' : share >= NEARLY && 'nearly everything they did is in you';
+  const said = [NAMELESS.test(bare(name)) && 'nobody even gave you a name', all].filter(Boolean).join(', and ');
+  return said && ` ${capital(said)}.`;
+}
+
 const littleOnes = ({ keeper, lost }) => `${here(keeper) ? 'And' : 'Somebody saved over you! So'} ${lost.length > 1 ? 'who are these little ones' : 'who is this little one'}?`;
 
 /**
@@ -179,7 +190,7 @@ export function questionsFor({ family }) {
     keeper && { q: 'children', kind: 'children', id: keeper.id, asks: littleOnes(show) },
     lost.length
       ? { q: 'feel', kind: 'feel', id: final.id, asks: 'How do you feel?' }
-      : { q: 'found', kind: 'found', id: final.id, asks: `${called(final)}. Why didn't you say something?` },
+      : { q: 'found', kind: 'found', id: final.id, asks: "So why didn't you say something?" },
   ];
   return on.filter(Boolean).map((one) => {
     const { at } = family.knit.rows.find(({ id }) => id === one.id);
@@ -331,11 +342,12 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   cue('verdict', { id: final.id, final: true });
   const has = family.changes ? `Has ${family.carries[final.id]} of the family's ${family.changes} changes in it` : 'All the copies say the same';
   cue('caption', { big: final.name, small: `${family.sure ? 'The final' : 'Probably the final'}. ${has}` });
+  host(`${called(final)}!${praise(final, family)}`);
 
   // ---- the paragraphs it never met
   if (lost.length) {
     const more = family.lost.filter(({ kind }) => kind === 'paragraph').length;
-    host(`${called(final)}! ${whole ? `You have ${some(more, 'paragraph')} you've never met.` : `${lost[0].by ?? 'Somebody'} rewrote one of your paragraphs. Nobody told you.`}`);
+    host(whole ? `But there ${more > 1 ? 'are' : 'is'} ${some(more, 'paragraph')} you've never met.` : `But ${lost[0].by ?? 'somebody'} rewrote one of your paragraphs, and nobody told you.`);
     cue('reunion', { id: final.id, from: lost[0].from, keys: lost.map(({ key }) => key) });
     // One is read out. The others are read when you stitch them in.
     const { text, ...from } = ownWords(lost[0].from, lost[0]);

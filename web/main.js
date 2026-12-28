@@ -3,7 +3,7 @@ import { layOut } from './evidence.js';
 import { createFront } from './front.js';
 import { mend } from './mend.js';
 import { filesFrom, readFiles, showsFrom, shuffled } from './own.js';
-import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
+import { createPlayer, finish, orIsIt, putBackIn, writeDiary } from './player.js';
 import * as sound from './sound.js';
 import { familiesOf } from './engine/family.js';
 import { rescue } from './engine/rescue.js';
@@ -107,7 +107,7 @@ function afterwards(show) {
   finish({
     heading: chosen.length ? RESCUED : 'The final has left the building',
     what: chosen.length
-      ? `${final}, with ${chosen.length > 1 ? `${chosen.length} paragraphs put back as tracked changes` : 'one paragraph put back as a tracked change'}. Nothing else in it was touched.`
+      ? `${putBackIn(final, chosen.length)}. Nothing else in it was touched.`
       : `It’s ${family.sure ? '' : 'probably '}${final}. Nothing was put back into it.`,
     buttons: [
       chosen.length && ['Download it', download],

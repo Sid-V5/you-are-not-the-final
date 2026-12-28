@@ -57,6 +57,9 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
   };
 }
 
+/** "Document1.docx, with 2 paragraphs put back as tracked changes" */
+export const putBackIn = (name, count) => `${name}, with ${count > 1 ? `${count} paragraphs put back as tracked changes` : 'one paragraph put back as a tracked change'}`;
+
 /** The panel at the end of a show. `buttons` are [words, what it does] or [words, address]; the first is the big one. */
 export function finish({ heading, what, buttons, aside }) {
   const box = $('.after');

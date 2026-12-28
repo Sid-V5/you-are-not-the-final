@@ -1,6 +1,6 @@
 // Your private desk. The same show as the public page, about your own folder, and here the buttons do something.
 import { mend } from './mend.js';
-import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
+import { createPlayer, finish, orIsIt, putBackIn, writeDiary } from './player.js';
 
 const $ = (selector) => document.querySelector(selector);
 const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -28,7 +28,7 @@ const press = (button, does, trouble) => {
 
 // ---------------------------------------------------------------- the show
 
-let put; // what became of the lost paragraphs: { name } or { error }
+let put; // what became of the lost paragraphs: { name, left, count } or { error }
 
 const player = createPlayer({
   uncover: () => { $('.poster').hidden = true; },
@@ -38,7 +38,7 @@ const player = createPlayer({
     const said = ({ key }) => show.answers[key] === 'in';
     if (show.newer) return { in: lost.filter(said).map(({ key }) => key), out: lost.filter((one) => !said(one)).map(({ key }) => key) };
     const picks = await mend($('.show'), { lost, show, skipped });
-    put = call(`episodes/${show.number}/put-back`, picks).catch((error) => ({ error: error.message }));
+    put = call(`episodes/${show.number}/put-back`, picks).then((answer) => ({ ...answer, count: picks.in.length }), (error) => ({ error: error.message }));
     return picks;
   },
   async onEnd(show) {
@@ -51,11 +51,12 @@ const player = createPlayer({
       });
       return;
     }
-    const result = await put;
+    const { name, left, count, error } = await put ?? {};
     const final = show.family.copies.find(({ id }) => id === show.family.final).name;
     finish({
-      heading: result?.name ?? (result?.error ? 'That didn’t go in' : 'The final has left the building'),
-      what: result?.error ?? (result?.name ? `It’s in ${show.folder}, next to the others. It’s ${final} with the lost paragraphs as tracked changes, and ${final} itself hasn’t been touched.` : `It’s ${final}. Nothing was put back into it.`),
+      heading: error ? 'That didn’t go in' : name ?? 'The final has left the building',
+      what: error ?? (name ? `It’s in ${show.folder}, next to the others. It’s ${putBackIn(final, count)}, and ${final} itself hasn’t been touched.`
+        : `It’s ${final}. Nothing was put back into it.${left ? ` There’s still a ${left} from last time. I can’t delete files, so that one’s up to you.` : ''}`),
       buttons: [['Watch it again', () => watch(show.number)], ['See the evidence', '#evidence'], ['Did I get it wrong?', '#wrong']],
       aside: '',
     });

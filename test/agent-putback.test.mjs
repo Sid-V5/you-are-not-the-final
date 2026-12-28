@@ -191,6 +191,16 @@ test('leaving a paragraph out is remembered, writes nothing and makes no new sho
   assert.deepEqual((await h.look()).news, []);
 });
 
+test('changing your mind about all of it: the file from last time is still there, and you are told', async (t) => {
+  const h = await looked(t);
+  await h.putBack(1, h.keys);
+  const before = snapshot(h);
+  assert.deepEqual(await h.putBack(1, [], { out: h.keys }), { name: null, left: OURS });
+  assert.deepEqual(snapshot(h), before);
+  h.pretend.box.remove(h.file(OURS).id);
+  assert.deepEqual(await h.putBack(1, [], { out: h.keys }), { name: null });
+});
+
 test('bad requests are refused plainly', async (t) => {
   const h = await looked(t);
   await assert.rejects(h.putBack(9, h.keys), /no show with that number/);

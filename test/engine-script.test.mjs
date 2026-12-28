@@ -67,6 +67,9 @@ test("the made-up folder's show: what's coming, the wrong one, the evidence, the
   assert.ok(show.cues.some(({ cue, big }) => cue === 'caption' && /looked six times/.test(big)));
   assert.ok(show.cues.some(({ cue, fresh }) => cue === 'folder' && fresh));
 
+  // And why it's this one, before anything else about it.
+  assert.ok(spoken.some(({ text }) => text === 'Document1 (3)! Nobody even gave you a name, and nearly everything they did is in you.'));
+
   // The one moment with some feeling in it. Nobody answers back, and it comes before anybody has had enough.
   const read = spoken.findIndex(({ key }) => key);
   assert.match(spoken[read].text, /^Dan, your dad would have loved today/);

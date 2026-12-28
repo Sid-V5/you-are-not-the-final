@@ -747,7 +747,12 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         const next = show.voices?.[(cue.n ?? 0) + 3];
         if (next) sound.prepare(show.base + next.file);
       }
-      if (!mine.over) onEnd?.(show);
+      if (mine.over) return;
+      // Nobody is talking any more, so that you can see everybody.
+      strip();
+      $('.line').hidden = true;
+      look('wide', 1.03);
+      onEnd?.(show);
     },
 
     skip() { run?.skip?.(); },

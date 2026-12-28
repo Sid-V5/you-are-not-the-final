@@ -92,6 +92,7 @@ The page can do the sums on files you drop on it. It can't do what the agent doe
 - It can't give back something it has never seen. If a paragraph was written and saved over between two looks, it's gone, unless your Box plan keeps older versions.
 - If somebody retyped a paragraph from scratch, it can look new.
 - The sentences Gemini chooses from go to Google, and what's said goes to Deepgram to be spoken. If you put your own folder on the public page, neither happens: it's all worked out in your browser.
+- With a free Gemini key, [Google's terms](https://ai.google.dev/gemini-api/terms) let it use what you send to improve its products. For a folder that matters, use a paid key, or leave Gemini out: a simple rule then picks the lines, and it makes no difference to which copy is the final.
 
 ## Try it now, with no accounts
 

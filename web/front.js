@@ -77,7 +77,7 @@ export function createFront(root, seen) {
     const round = Math.max(tall ? 50 : 46, 62 * u); // the nose
     const labelTop = H - patch.offsetHeight - Math.max(12, 18 * u);
     const from = top + yoke + 74 * u;
-    const height = labelTop - round * 1.25 - from;
+    const height = Math.max(60 * u, labelTop - round * 1.25 - from); // before the page has its styles, there's no room at all
     const width = Math.min(height * 1.86, W - 2 * arm - (tall ? 44 : 60) * u);
     screen = { x: middle - width / 2, y: from, width, height };
     const [edge, corner] = [20 * u, 30 * u];

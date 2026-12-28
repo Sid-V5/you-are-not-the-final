@@ -104,6 +104,19 @@ test('a voice service that sends no sound is not believed', async (t) => {
   await assert.rejects(speak('Hello.', 'aura-2-zeus-en'), /did not answer \(500\)/);
 });
 
+test('an upload only counts if Box ends up with what was sent', async (t) => {
+  const server = createServer((req, res) => req.resume().on('end', () => {
+    res.writeHead(201, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ entries: [{ id: '7', name: 'x.docx', sha1: 'fe05bcdcdc4928012781a5f1a2a77cbb5398e106' }] })); // of "one"
+  }));
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const box = createBox({ base: `http://127.0.0.1:${server.address().port}`, backoff: 1 });
+  assert.equal((await box.create('0', 'x.docx', Buffer.from('one'))).id, '7');
+  await assert.rejects(box.create('0', 'x.docx', Buffer.from('one more')), (error) => error.status === 'half');
+  await assert.rejects(box.replace('7', 'x.docx', Buffer.from('on'), '1'), (error) => error.status === 'half');
+});
+
 test('a clip that breaks off after a word is asked for again, and an ordinary one is not', async (t) => {
   const frame = Buffer.alloc(417); // 26 ms of MP3
   frame.set([0xff, 0xfb, 0x90, 0x00]);

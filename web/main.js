@@ -74,16 +74,19 @@ function offerToForget(show) {
     ].filter(Boolean).join(' ');
   };
   tell(show.family);
+  // Every copy keeps its colour, so that all you see change is what the Sprite remembered.
+  const colours = show.family.knit.rows.map(({ id }) => id);
+  const inTheirColours = ({ rows, ...knit }) => ({ ...knit, rows: rows.map((row) => ({ ...row, stitches: row.stitches.map((n) => (n === null ? null : colours.indexOf(rows[n].id))) })) });
   form.onchange = async () => {
     const all = await copiesOf(show);
     const began = performance.now();
     const { families: [family] } = familiesOf(form.elements.memory.value === 'kept' ? all : all.filter(({ gone }) => !gone));
     tell(family, Math.max(1, Math.round(performance.now() - began)));
-    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, { ...show, family });
+    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, { ...show, family: { ...family, knit: inTheirColours(family.knit) } });
   };
 }
 function forget() {
-  $('#evidence').scrollIntoView();
+  $('.memory').scrollIntoView();
   $('.memory [value=today]').click();
 }
 

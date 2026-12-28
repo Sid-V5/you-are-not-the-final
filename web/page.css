@@ -109,11 +109,11 @@ button:disabled { opacity: .6; cursor: default; }
 .label h3 { margin: 0 0 6px; font: 400 25px/1.15 Marker, cursive; color: var(--rose); }
 .label p { margin: 0 0 10px; } .label p:last-child { margin: 0; }
 
-.memory { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(860px, 100%); }
+.memory { scroll-margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(860px, 100%); }
 .memory label { position: relative; display: grid; cursor: pointer; }
 .memory input { position: absolute; opacity: 0; }
 .memory label span { display: grid; place-items: center; padding: 11px 14px 13px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 6px; box-shadow: 0 5px 0 var(--ink); font: 400 clamp(17px, 1.9vw, 25px)/1.15 Bowlby, Impact, sans-serif; text-align: center; }
-.memory label span:hover { background: #fff; }
+.memory :not(:checked) + span:hover { background: #fff; }
 .memory :checked + span { background: linear-gradient(#fff39a, #ffc21f 48%, #ff9a1f 52%, #ffe45c); transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .memory :focus-visible + span { outline: 4px solid var(--mint); outline-offset: 3px; }
 .memory p { grid-column: 1 / 3; display: flex; align-items: center; justify-content: center; gap: .5em; margin: 0; padding: 4px 18px 6px; background: var(--deep); border: 4px solid var(--ink); font-size: clamp(17px, 1.6vw, 21px); line-height: 1.3; min-height: 4.4em; }

@@ -224,6 +224,11 @@ test('voices: the same line is never paid for twice, three at most at once, a vo
   assert.equal(cast.host, VOICES.host);
   assert.ok(Object.keys(cast).length > 3, 'at least two guests');
   assert.equal(new Set(Object.values(cast)).size, Object.keys(cast).length, 'nobody sounds like anybody else');
+
+  // There are two lost paragraphs now. One is read out in the show, and the other when you put it back.
+  const [thread, ...more] = show.cues.filter(({ cue }) => cue === 'thread');
+  assert.ok(thread && !more.length);
+  assert.ok((await readFile(join(h.paths.episodes, '2', show.voices[thread.n].file))).length > 400);
 });
 
 test('a voice that is missing is counted, and the diary says why', async (t) => {

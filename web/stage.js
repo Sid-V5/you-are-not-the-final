@@ -616,12 +616,13 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     },
 
     async ask({ keys }) {
+      const skipped = run.fast;
       run.fast = false; // this is the one thing nobody can skip
       look('reunion', 1);
       strip();
       $('.line').hidden = true;
       const lost = show.family.lost.filter(({ key }) => keys.includes(key));
-      const picks = await onAsk?.({ lost, show }) ?? { in: keys, out: [] };
+      const picks = await onAsk?.({ lost, show, skipped }) ?? { in: keys, out: [] };
       if (run.over) return;
       run.back = picks.in;
       const final = people.get(show.family.final);

@@ -1,9 +1,11 @@
 // The public page: the made-up folder's show, and yours if you drop one on it.
-import { ask } from './ask.js';
+import { layOut } from './evidence.js';
 import { createFront } from './front.js';
+import { mend } from './mend.js';
 import { filesFrom, readFiles, showsFrom, shuffled } from './own.js';
 import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
 import * as sound from './sound.js';
+import { familiesOf } from './engine/family.js';
 import { rescue } from './engine/rescue.js';
 import { readWord } from './engine/word.js';
 
@@ -16,9 +18,9 @@ let picks = []; // the lost paragraphs that are going back in
 
 const player = createPlayer({
   uncover: (ms) => front.leave(ms),
-  async onAsk({ lost, show }) {
-    const answer = await ask($('.show'), { lost, show });
-    picks = lost.filter(({ key }) => answer.in.includes(key));
+  async onAsk(asked) {
+    const answer = await mend($('.show'), asked);
+    picks = asked.lost.filter(({ key }) => answer.in.includes(key));
     return answer;
   },
   onEnd: afterwards,
@@ -33,6 +35,7 @@ const player = createPlayer({
 function play(show) {
   picks = [];
   $('.wrong').hidden = true;
+  offerToForget(show);
   if (show.kind === 'yours') orIsIt(show, (id) => play(yours(show.copies, show.family, id)));
   player.play(show);
 }
@@ -47,12 +50,41 @@ const yours = (copies, last, final) => {
 // ---------------------------------------------------------------- afterwards
 
 /** The Word files behind a show: a visitor's are in memory, and the made-up ones are fetched when they're needed. */
+let fetched;
 async function copiesOf({ copies, family, strangers, originals }) {
   if (copies) return copies;
-  return Promise.all([...family.copies, ...strangers].map(async ({ id, name, gone }) => {
+  return fetched ??= Promise.all([...family.copies, ...strangers].map(async ({ id, name, gone }) => {
     const bytes = new Uint8Array(await (await fetch(RECORDED + originals[id])).arrayBuffer());
     return { id, name, gone, bytes, ...await readWord(bytes) };
   }));
+}
+
+/** The evidence without the copies that only the Sprite has. Everything is worked out again each time, from the Word files. */
+function offerToForget(show) {
+  const form = $('.memory');
+  form.hidden = !show.family.copies.some(({ gone }) => gone);
+  form.reset();
+  const tell = ({ copies, lost }, took) => {
+    const kept = copies.filter(({ gone }) => gone).length;
+    form.querySelector('b').textContent = lost.length;
+    form.querySelector('[role=status] span').textContent = [
+      `paragraph${lost.length === 1 ? '' : 's'} missing.`,
+      kept ? `${lost.length === 1 ? 'It was' : 'They were'} in a copy that somebody saved over. Only the Sprite still has it.` : 'Nobody would ever have known.',
+      took && `(Worked out again just now, in your browser, in ${took} ms.)`,
+    ].filter(Boolean).join(' ');
+  };
+  tell(show.family);
+  form.onchange = async () => {
+    const all = await copiesOf(show);
+    const began = performance.now();
+    const { families: [family] } = familiesOf(form.elements.memory.value === 'kept' ? all : all.filter(({ gone }) => !gone));
+    tell(family, Math.max(1, Math.round(performance.now() - began)));
+    layOut({ svg: $('.pullover'), care: $('.care'), tree: $('.branches') }, { ...show, family });
+  };
+}
+function forget() {
+  $('#evidence').scrollIntoView();
+  $('.memory [value=today]').click();
 }
 
 function afterwards(show) {
@@ -79,15 +111,16 @@ function afterwards(show) {
       : `It’s ${family.sure ? '' : 'probably '}${final}. Nothing was put back into it.`,
     buttons: [
       chosen.length && ['Download it', download],
-      ['Watch it again', () => play(show)],
+      !$('.memory').hidden && ['Take its memory away', forget],
       ['Swap all the names round', swap],
       kind === 'yours' ? ['Did I get it wrong?', '#wrong'] : ['Put your own folder on', '#yours'],
+      ['Watch it again', () => play(show)],
     ],
     aside: {
       yours: family.sure ? 'All of this happened in your browser.' : 'I wasn’t certain it’s this one. If I got it wrong, tell me which it is and I’ll do the show again.',
       swapped: before === family.final ? 'It’s the same document as last time. Names don’t count.'
         : 'It’s not the same document as last time. These files don’t all say when they were saved, so I was guessing.',
-    }[kind] ?? 'With a real folder this lands back in your Box, next to the others. Names don’t count, so swap them round and see who wins.',
+    }[kind] ?? 'With a real folder this lands back in your Box, next to the others.',
   });
 }
 
@@ -133,6 +166,7 @@ const front = createFront($('.front'), (seen) => {
   player.frame(screen);
 });
 player.pose(demo, screen);
+offerToForget(demo);
 $('#start').onclick = () => {
   sound.wake();
   sound.sounds.jingle();

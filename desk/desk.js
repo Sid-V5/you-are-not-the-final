@@ -1,5 +1,5 @@
 // Your private desk. The same show as the public page, about your own folder, and here the buttons do something.
-import { ask } from './ask.js';
+import { mend } from './mend.js';
 import { createPlayer, finish, orIsIt, writeDiary } from './player.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -33,11 +33,11 @@ let put; // what became of the lost paragraphs: { name } or { error }
 const player = createPlayer({
   uncover: () => { $('.poster').hidden = true; },
   bug: ({ made }) => `Your folder, ${day.format(new Date(made))}. Only you can see this page.`,
-  async onAsk({ lost, show }) {
+  async onAsk({ lost, show, skipped }) {
     // There has been a newer show about these copies, so this one can't change anything any more.
     const said = ({ key }) => show.answers[key] === 'in';
     if (show.newer) return { in: lost.filter(said).map(({ key }) => key), out: lost.filter((one) => !said(one)).map(({ key }) => key) };
-    const picks = await ask($('.show'), { lost, show });
+    const picks = await mend($('.show'), { lost, show, skipped });
     put = call(`episodes/${show.number}/put-back`, picks).catch((error) => ({ error: error.message }));
     return picks;
   },

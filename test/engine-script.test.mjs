@@ -42,6 +42,12 @@ function check({ family, texts, questions, cues }, about) {
     assert.ok(texts[from.id][from.paragraph].replace(/\s+/g, ' ').includes(text.replace(/\s+/g, ' ')), `${about}: not in the file: ${text}`);
     if (key) assert.ok(later.includes(family.lost.find((one) => one.key === key).column), about);
   }
+  // The lost paragraphs that nobody reads out are read when you put them back, as the copy that has them wrote them.
+  const threads = cues.filter(({ cue }) => cue === 'thread');
+  const aloud = spoken.find(({ key }) => key)?.key;
+  assert.deepEqual(threads.map(({ key }) => key), family.lost.map(({ key }) => key).filter((key) => key !== aloud).slice(0, 6), about);
+  assert.deepEqual(threads.map(({ n }) => n), threads.map((_, i) => spoken.length + i + 1), `${about}: and those are numbered after the lines`);
+  for (const { who, text } of threads) assert.ok(texts[who].includes(text), `${about}: not in the file: ${text}`);
   for (const { id, skip } of questions) assert.deepEqual(skip, later.map((column) => rows[id][column]).filter((one) => one !== null), about);
   return spoken;
 }
@@ -50,11 +56,14 @@ test("the made-up folder's show: what's coming, the wrong one, the evidence, the
   const [show] = shows(demo, { place: 'Box', woke: { quiet: 6, changed: [{ id: demo.find(({ name }) => /REAL/.test(name)).id, isNew: true }] } });
   const spoken = check(show, 'the demo');
   assert.deepEqual(show.cues.map(({ cue }) => cue).filter((cue) => !['say', 'caption'].includes(cue)),
-    ['tease', 'enter', 'verdict', 'titles', 'folder', 'sweater', 'faint', 'enter', 'find', 'verdict', 'reunion', 'ask', 'folder', 'credits']);
+    ['tease', 'enter', 'verdict', 'titles', 'folder', 'sweater', 'faint', 'enter', 'find', 'verdict', 'reunion', 'ask', 'folder', 'credits', 'thread']);
 
   const [first] = spoken;
   assert.equal(first.text, 'Tonight: two lost paragraphs!');
-  assert.ok(spoken.some(({ text }) => /You wrote one word: “understanding”\./.test(text)), 'he knows which word it was');
+  const about = spoken.findIndex(({ text }) => text === 'This row is you. You changed one letter.');
+  assert.ok(about > 0, 'he knows how little it was');
+  assert.equal(spoken[about + 1].text, 'In a bit that Carol had already cut!');
+  assert.ok(show.cues.some(({ cue, big }) => cue === 'caption' && big === 'understading → understanding'));
   assert.ok(show.cues.some(({ cue, big }) => cue === 'caption' && /looked six times/.test(big)));
   assert.ok(show.cues.some(({ cue, fresh }) => cue === 'folder' && fresh));
 
@@ -67,6 +76,19 @@ test("the made-up folder's show: what's coming, the wrong one, the evidence, the
   for (const { column } of show.family.lost) {
     for (const { from } of spoken.slice(0, read)) if (from) assert.notEqual(show.family.knit.rows.find(({ id }) => id === from.id).at[column], from.paragraph);
   }
+});
+
+test('Monty knows how much the star wrote', () => {
+  const says = (word) => {
+    const copies = demo.map((one) => ({ ...one, paragraphs: one.paragraphs.map((part) => ({ ...part, text: /REAL/.test(one.name) ? part.text.replace('understanding', word) : part.text })) }));
+    return saying(shows(copies)[0].cues).find(({ text }) => text.startsWith('This row is you.')).text.slice(17);
+  };
+  assert.equal(says('understanding'), 'You changed one letter.');
+  assert.equal(says('understaring'), 'You changed one letter.', 'another letter in its place');
+  assert.equal(says('undertading'), 'You changed one letter.', 'or one less');
+  assert.equal(says('understood'), 'You wrote one word: “understood”.');
+  assert.equal(says('quiet understading'), 'You wrote one word: “quiet”.');
+  assert.equal(says('patience and love'), 'You wrote three words.');
 });
 
 test('with nothing lost there is another guest, and no card', () => {

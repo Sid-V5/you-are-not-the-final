@@ -125,20 +125,36 @@ function claim({ star, called, newest }) {
   return `You're called ${called(star)}. So. Are you the final?`;
 }
 
-/** The very words, if a copy has only had one or two since it was opened. */
+const wordsIn = (text) => text.match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
+
+/** Whether two words are a letter apart: one changed, put in or left out. */
+function letterApart(a, b) {
+  if (a.length > b.length) return letterApart(b, a);
+  if (a === b || b.length - a.length > 1 || !/^\p{L}+$/u.test(a + b)) return false;
+  const i = [...a].findIndex((letter, at) => letter !== b[at]);
+  return i < 0 || a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1);
+}
+
+/** The very words, if a copy has only had one or two since it was opened: { words, letter }. `letter` is there if it was all one letter. */
 function newWords({ tree }, texts, id, count) {
   const { from, wrote } = tree.find((one) => one.id === id);
   if (!from || wrote !== count || !count || count > 2) return null;
-  const [before, after] = [from, id].map((one) => texts[one].join('\n'));
-  const words = diffWords(before, after).flatMap(({ text }) => text.match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? []);
-  return words.length === count ? words.map((word) => `“${word}”`).join(' and ') : null;
+  const before = texts[from].join('\n');
+  const changes = diffWords(before, texts[id].join('\n'));
+  const words = changes.flatMap(({ text }) => wordsIn(text));
+  if (words.length !== count) return null;
+  const old = before.slice(changes[0].from, changes[0].until);
+  const [was] = wordsIn(old);
+  const letter = changes.length === 1 && count === 1 && was && letterApart(was, words[0]) && old.replace(was, words[0]) === changes[0].text;
+  return { words, ...(letter && { letter: { was, now: words[0], paragraph: texts[id].findIndex((text) => !texts[from].includes(text)) } }) };
 }
 
 /** Why it isn't the star: what the host says about it. With `texts`, he can say which word it was. */
 function reason({ star, final, newest, copies }, family, texts) {
   const since = sinceSplit(family, star.id, final.id);
   const which = since && texts && newWords(family, texts, star.id, since[0]);
-  const wrote = since && (since[0] ? `You wrote ${some(since[0], 'word')}${which ? `: ${which}` : ''}.` : "You didn't write a word.");
+  const wrote = since && (which?.letter ? 'You changed one letter.'
+    : since[0] ? `You wrote ${some(since[0], 'word')}${which ? `: ${which.words.map((word) => `“${word}”`).join(' and ')}` : ''}.` : "You didn't write a word.");
   if (star.id === newest) return wrote ?? "You were saved last. That's all.";
   if (star.id === family.loudest) return `You've got the loudest name in the building. ${wrote ?? "That's all."}`;
   return `You had your chance. ${wrote ?? `The other${copies.length > 2 ? 's' : ' one'} went on without you.`}`;
@@ -175,6 +191,7 @@ export function questionsFor({ family }) {
 
 const RESCUED = 'THE ACTUAL FINAL.docx';
 const WORTH_SAYING = 3; // looks that found nothing
+const READ_OUT = 6; // lost paragraphs, while you put them back
 
 /**
  * texts is { ID: [paragraph text] }, lines is { QUESTION: { id, n } } from the model or from guessLines. `place` is where
@@ -189,6 +206,7 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   const latest = of(newest).saved;
   const cues = [];
   const said = new Set(); // what the host has said back
+  let asked = []; // the lost paragraphs that nobody reads out before you're asked
   let n = 0;
 
   const cue = (name, fields = {}) => cues.push({ cue: name, ...fields });
@@ -249,20 +267,29 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
 
   // ---- the results
   cue('sweater');
-  cue('caption', { big: 'Each stitch is a paragraph', small: 'The same colour means the same words', knit: {} });
+  cue('caption', { big: 'Each stitch is a paragraph', small: "Follow one down. A hole means that copy hasn't got it", knit: {} });
   host('My mother knitted the evidence. A row for each copy.', { mood: 'proud', knit: {} });
 
   if (star) {
     const row = { id: star.id };
     const since = sinceSplit(family, star.id, final.id);
-    if (since) cue('caption', { big: since[0] ? capital(some(since[0], 'new word')) : 'Not one new word', small: `Another copy has had ${since[1]} since`, knit: row });
+    const letter = since && newWords(family, texts, star.id, since[0])?.letter;
+    if (since) {
+      cue('caption', {
+        big: letter ? `${letter.was} → ${letter.now}` : since[0] ? capital(some(since[0], 'new word')) : 'Not one new word',
+        small: `${letter ? 'One letter. ' : ''}Another copy has had ${since[1]} ${letter ? `new word${since[1] === 1 ? '' : 's'} ` : ''}since`,
+        knit: row,
+      });
+    }
     host(`This row is you. ${reason(show, family, texts)}`, { knit: row });
     if (cut) {
       const stitch = { ...row, columns: [cut.column] };
       const by = of(cut.by).by ?? 'Somebody', day = onDay(of(cut.by).saved, zone, latest);
       const { paragraph, text } = ownWords(star.id, cut);
       cue('caption', { big: `Cut by ${by === 'Somebody' ? 'somebody' : by}${day}`, small: `Still in ${bare(star.name)}`, knit: stitch });
-      host(`${by} cut this bit${day}, and you've still got it.`, { knit: stitch });
+      // Better still if that's where its only letter went.
+      const already = letter?.paragraph === paragraph && of(cut.by).saved < star.saved;
+      host(already ? `In a bit that ${by === 'Somebody' ? 'somebody' : by} had already cut!` : `${by} cut this bit${day}, and you've still got it.`, { knit: stitch });
       // The whole paragraph if it isn't long, because that's the moment. Otherwise how it ends.
       const says = text.split(/\s+/).length <= 30 ? text : sentencesOf([text]).filter(canBeSaid).at(-1)?.text;
       if (says) say(star.id, says, { mood: 'shock', from: { id: star.id, paragraph } });
@@ -310,13 +337,14 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
     const more = family.lost.filter(({ kind }) => kind === 'paragraph').length;
     host(`${called(final)}! ${whole ? `You have ${some(more, 'paragraph')} you've never met.` : `${lost[0].by ?? 'Somebody'} rewrote one of your paragraphs. Nobody told you.`}`);
     cue('reunion', { id: final.id, from: lost[0].from, keys: lost.map(({ key }) => key) });
-    // One is read out. The others get their moment on the card, where you decide.
+    // One is read out. The others are read when you stitch them in.
     const { text, ...from } = ownWords(lost[0].from, lost[0]);
     say(from.id, text, { mood: 'soft', key: lost[0].key, from });
     host(asks.feel);
     answer('feel', 'cry');
     host(family.lost.length > 1 ? 'Do they go back in?' : 'Does it go back in?', { aside: true });
     cue('ask', { keys: family.lost.map(({ key }) => key) });
+    asked = family.lost.filter(({ key }) => key !== lost[0].key).slice(0, READ_OUT);
     if (place) cue('folder', { place, ids: inFolder, added: RESCUED, when: 'in' });
     host('Go home. Be one document.', { when: 'in' });
     host('Cold. Very cold. Go home.', { when: 'out' });
@@ -327,6 +355,7 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
   }
 
   cue('credits', { lines: credits({ family, final, zone }) });
+  for (const one of asked) cue('thread', { n: ++n, who: one.from, text: ownWords(one.from, one).text, key: one.key }); // the stage has nothing to do for these
   return cues;
 }
 
@@ -343,7 +372,7 @@ function credits({ family, final, zone }) {
   return [
     `${family.sure ? 'The final' : 'Probably the final'}: ${final.name}${final.by ? `, by ${final.by}` : ''}${final.saved ? `, saved at ${clock(final.saved, zone)}` : ''}`,
     family.lost.length && `Lost and found: ${some(family.lost.length, 'paragraph')}${by.length ? `, by ${by.join(' and ')}` : ''}`,
-    kept && `Cut on purpose, and staying cut: ${some(kept, 'paragraph')}`,
+    kept && `Cut before, and staying cut: ${some(kept, 'paragraph')}`,
     'Sweaters: Monty’s mother',
     'Everything the guests said is written in them',
     'No file was changed, renamed or deleted in the making of this show',

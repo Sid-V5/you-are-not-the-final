@@ -46,7 +46,12 @@
 
     <section class="knitwear" id="evidence">
       <h2>The evidence</h2>
-      <p class="label">One row for each copy, oldest at the top. One stitch for each paragraph. The same colour means the same words, and a hole means that copy hasn’t got it. <b>Pick a stitch to read it.</b></p>
+      <p class="label">One row for each copy, oldest at the top. One stitch for each paragraph, in the colour of the copy that wrote it first. Follow one down: a hole means that copy hasn’t got it. <b>Pick a stitch to read it.</b></p>
+      <form class="memory" hidden>
+        <label><input type="radio" name="memory" value="today"><span>What’s in the folder today</span></label>
+        <label><input type="radio" name="memory" value="kept" checked><span>With what the Sprite kept</span></label>
+        <p role="status"><b></b> <span></span></p>
+      </form>
       <div class="exhibit">
         <svg class="pullover" tabindex="0" role="application" aria-label="The knitted results. Use the arrow keys to move from stitch to stitch."></svg>
         <div class="care"></div>

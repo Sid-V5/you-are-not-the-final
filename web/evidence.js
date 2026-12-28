@@ -28,7 +28,7 @@ export function layOut({ svg, care, tree }, show) {
     const text = n === null ? texts[owner.id][owner.at[column]] : texts[id][n];
     let note = '';
     if (lost?.kind === 'paragraph') note = `Lost. ${lost.by ?? 'Somebody'} wrote it${weekday(lost.saved, zone)}, and the final never saw it.${lost.gone ? ' Then somebody saved over it.' : ''}`;
-    else if (cut) note = `Cut on purpose${copy(cut.by)?.by ? ` by ${copy(cut.by).by}` : ''}${weekday(copy(cut.by)?.saved, zone)}. It stays cut.`;
+    else if (cut) note = `Cut${copy(cut.by)?.by ? ` by ${copy(cut.by).by}` : ''}${weekday(copy(cut.by)?.saved, zone)}. It stays cut.`;
     else if (lost) note = `${lost.by ?? 'Somebody'} rewrote it${weekday(lost.saved, zone)}, and the final never saw that.`;
     return { where: n === null ? `${tags[id]} hasn’t got this one` : `${tags[id]}, paragraph ${n + 1}`, text, note, hole: n === null };
   }

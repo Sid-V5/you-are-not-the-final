@@ -174,19 +174,22 @@ const HOST_SWEATER = shape('M-70 0q-14 72-8 138h154q8-66-8-138z', 'url(#host)')
   + [[-14, 34, 0], [14, 34, 1], [-22, 50, 2], [22, 50, 0], [-30, 66, 1], [30, 66, 2], [0, 50, 1]].map(([x, y, n]) => `<circle class="bulb b${n}" cx="${x}" cy="${y}" r="6" fill="${['#ff3d8f', '#ffcf3a', '#7be0d6'][n]}" stroke="${ink}" stroke-width="2.5"/>`).join('')
   + shape('M-80 126h160v16h-160z', 'url(#rib)', 4) + tinsel('monty', (t) => [-66 + 132 * t, 2 + 40 * t * (1 - t)], 40, 22);
 
-/** Monty Clinch, a stapler. (0,0) is his waist. The stage sets --open to work his jaw. */
-export function host() {
+/** A stapler's head, with its hinge on the left. --open works the jaw. */
+export function hostHead() {
   const [red, dark] = ['#e2262f', '#a3121c'];
   const eyes = put(98, -28, eye(-20, 4, 3) + eye(20, 4, 3), { size: 0.92, name: 'eyes' });
   const jaw = shape('M-20 8q-8-58 32-66h122q28 4 28 42l-2 24z', red) + path('M0-34q8-14 24-14h76', 'fill="none" stroke="#ff8d86" stroke-width="8" stroke-linecap="round"') + shape('M12 6h142v10h-142z', '#dfe4ea', 3.5) + eyes + line('M64-64q14-10 28 0M100-66q14-8 26 4', 7);
+  return `${shape('M-84 42q-6-28 16-32h152q22 0 22 18v14z', dark)}${path('M-56 12h144v11h-144z', 'fill="#c9cfd8"')}
+        <g transform="translate(-62 6)"><g class="jaw">${jaw}</g></g>`;
+}
+
+/** Monty Clinch. (0,0) is his waist. */
+export function host() {
   return `<g class="person host" data-id="host">
     ${line('M-30 134q-6 60-10 112', 14)}${line('M28 134q8 60 12 112', 14)}${shoe(-44, 252, -1, '#3a2a55')}${shoe(42, 252, 1, '#3a2a55')}
     <g class="body">${HOST_SWEATER}
       <g class="arms">${HOST_ARMS.mic}</g>
-      <g class="head" transform="translate(-8 -56)">
-        ${shape('M-84 42q-6-28 16-32h152q22 0 22 18v14z', dark)}${path('M-56 12h144v11h-144z', 'fill="#c9cfd8"')}
-        <g transform="translate(-62 6)"><g class="jaw">${jaw}</g></g>
-      </g></g></g>`;
+      <g class="head" transform="translate(-8 -56)">${hostHead()}</g></g></g>`;
 }
 
 const microphone = put(0, 0, line('M0 4v58', 8, '#3d3350') + `<circle r="15" fill="#c9cfd8" stroke="${ink}" stroke-width="4"/>` + line('M-10-4h20M-10 4h20', 2.5), {});

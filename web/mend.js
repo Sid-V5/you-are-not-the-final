@@ -178,6 +178,11 @@ export function mend(root, { lost: any, show, skipped }) {
     going.firstElementChild.animate(weave, { duration: 660, fill: 'forwards' }).finished.then(() => going.remove());
   }
 
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !boxes.includes(event.target)) return;
+    event.preventDefault(); // or the browser would staple it as it is
+    event.target.click();
+  });
   form.addEventListener('change', ({ target: box }) => {
     draw();
     quiet();

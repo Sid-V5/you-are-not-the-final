@@ -265,6 +265,27 @@ export function loudness() {
   return Math.min(1, Math.sqrt(sum / level.length) / 26);
 }
 
+/** Plays an MP3 already in memory (e.g. a live Sprite roast). Gives false if sound is off or decoding fails. */
+export async function speakBytes(bytes, stopped) {
+  if (!bytes || !on || !audio || audio.state !== 'running') return false;
+  let recording;
+  try {
+    const buf = bytes instanceof ArrayBuffer ? bytes.slice(0) : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    recording = await audio.decodeAudioData(buf);
+  } catch {
+    return false;
+  }
+  const line = audio.createBufferSource();
+  line.buffer = recording;
+  line.connect(voices);
+  await new Promise((done) => {
+    line.onended = done;
+    stopped.then(() => { try { line.stop(); } catch { /* it had ended */ } done(); });
+    line.start();
+  });
+  return true;
+}
+
 /** Plays a recorded line. Gives false if it can't, so the stage can carry on without a voice. */
 export async function speak(file, stopped) {
   const recording = await Promise.race([prepare(file), new Promise((done) => setTimeout(done, 2500))]);

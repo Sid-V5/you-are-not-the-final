@@ -32,7 +32,10 @@
             <p class="hero-ask"><b>Write one line for the best man’s speech.</b> Tom will save over it. I’ll find it.</p>
             <div class="hero-field">
               <textarea id="hero-line" aria-label="Your line for the best man’s speech" rows="2" maxlength="160" placeholder="I have seen Dan cry at three adverts and one sandwich."></textarea>
-              <span class="meter" aria-live="polite">0 of 6 words minimum</span>
+              <div class="meter-bar">
+                <span class="meter" aria-live="polite">0 of 6 words minimum</span>
+                <span class="privacy-note" data-privacy>Nothing you write leaves this browser.</span>
+              </div>
             </div>
             <div class="hero-actions">
               <button class="big" id="lose-hero" type="submit" disabled>Lose my line</button>
@@ -88,7 +91,7 @@
         </div>
         <p class="said" role="status" hidden></p>
       </form>
-      <p class="label">The speech is made up, but the rest is real. Your line goes into a Word file, Tom’s file goes on top of it, and the code that runs on the Sprite has to find it. Nobody tells it what to look for. Here the page keeps the copy that Tom saved over. In your Box folder, that’s the Sprite’s job. Nothing you write leaves your browser.</p>
+      <p class="label" id="toast-privacy-label">The speech is made up, but the rest is real. Your line goes into a Word file, Tom’s file goes on top of it, and the code that runs on the Sprite has to find it. Nobody tells it what to look for. Here the page keeps the copy that Tom saved over. In your Box folder, that’s the Sprite’s job. <span data-privacy>Nothing you write leaves your browser.</span></p>
     </section>
 
     <div class="band" aria-hidden="true"></div>

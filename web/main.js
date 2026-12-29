@@ -17,7 +17,50 @@ const RESCUED = 'THE ACTUAL FINAL.docx';
 let picks = []; // the lost paragraphs that are going back in
 let diaryEntries = []; // the diary as shown, updated with what you really put back on this page
 let knownToast = null; // hashes of pre-recorded toast MP3s, from web/toast/index.json
+let liveRoastLeft = 0; // remaining live Gemini + Deepgram roasts on the Sprite today
 let readyAt = 0;
+
+/** Decodes a base64 MP3 from /api/roast into raw bytes for Web Audio playback. */
+function decodeBase64(text) {
+  if (!text) return null;
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function setPrivacyCopy(live) {
+  const copy = live
+    ? 'Live Sprite mode: your line goes to Gemini & Deepgram via Fly.io connectors for a custom roast (nothing is stored).'
+    : 'Nothing you write leaves this browser.';
+  for (const el of document.querySelectorAll('[data-privacy]')) el.textContent = copy;
+}
+
+/** Asks the Sprite for a bespoke Monty roast (Gemini + Deepgram). Gives null if slow (>7s) or unavailable. */
+async function requestLiveRoast(line) {
+  if (liveRoastLeft <= 0) return null;
+  try {
+    const reply = await fetch('api/roast', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ line }),
+      signal: AbortSignal.timeout(7200),
+    });
+    if (!reply.ok) {
+      if (reply.status === 429) {
+        liveRoastLeft = 0;
+        setPrivacyCopy(false);
+      }
+      return null;
+    }
+    const data = await reply.json();
+    liveRoastLeft = Math.max(0, liveRoastLeft - 1);
+    if (liveRoastLeft === 0) setPrivacyCopy(false);
+    return { ...data, audioBytes: decodeBase64(data.audio) };
+  } catch {
+    return null;
+  }
+}
 
 const player = createPlayer({
   uncover: (ms) => front.leave(ms),
@@ -27,10 +70,10 @@ const player = createPlayer({
     return answer;
   },
   onEnd: afterwards,
-  bug({ kind, made }) {
+  bug({ kind, made, liveSent }) {
     if (kind === 'yours') return 'Your files. Nothing leaves this browser.';
     if (kind === 'swapped') return 'Same files, names swapped round';
-    if (kind === 'toast') return 'Your line. Nothing leaves this browser.';
+    if (kind === 'toast') return liveSent ? 'Your line · live Sprite roast (nothing is stored).' : 'Your line. Nothing leaves this browser.';
     const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(made));
     return `${kind === 'rehearsal' ? 'Rehearsal' : 'Recorded on the Sprite'}, ${day}. Made-up folder.`;
   },
@@ -222,8 +265,19 @@ function wireToastForm(form, { fillButton, submitButton }) {
       updateMeter();
     }
     submitButton.disabled = true;
-    await copiesOf(demo).then((copies) => loseLine(line.value.trim(), demo, copies, { knownToast }))
-      .then((show) => { trouble.hidden = true; return play(show); })
+    const text = line.value.trim();
+    // Fire live Gemini + Deepgram roast in parallel at t=0 so it arrives while Tom is saving over their line.
+    const pendingRoast = liveRoastLeft > 0 ? requestLiveRoast(text) : null;
+    await copiesOf(demo).then((copies) => loseLine(text, demo, copies, { knownToast }))
+      .then((show) => {
+        trouble.hidden = true;
+        if (pendingRoast) {
+          show.liveSent = true;
+          show.pendingRoast = pendingRoast;
+          show.onLiveRoast = () => { $('.bug').textContent = 'Your line · roasted live by Gemini + Deepgram (nothing stored).'; };
+        }
+        return play(show);
+      })
       .catch((error) => { trouble.hidden = false; trouble.textContent = error.message; });
     submitButton.disabled = false;
   };
@@ -312,7 +366,15 @@ if ($('#watch-hero')) {
 }
 
 // There may be no agent behind this copy of the page. Then it's the diary that was recorded with the show.
-const status = await fetch('api/status').catch(() => null);
+const [status, roastInfo] = await Promise.all([
+  fetch('api/status').catch(() => null),
+  fetch('api/roast').catch(() => null),
+]);
 const live = status?.ok && status.headers.get('content-type')?.includes('json');
 diaryEntries = live ? (await status.json()).diary : await (await fetch(`${RECORDED}diary.json`)).json();
 writeDiary(diaryEntries);
+if (roastInfo?.ok && roastInfo.headers.get('content-type')?.includes('json')) {
+  const { left = 0 } = await roastInfo.json().catch(() => ({}));
+  liveRoastLeft = left;
+  if (left > 0) setPrivacyCopy(true);
+}

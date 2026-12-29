@@ -2,6 +2,7 @@
 // the engine worked out. The guests' words come from their own files: see lines.js.
 import { backchat } from './backchat.js';
 import { diffWords } from './compare.js';
+import { findGossip } from './gossip.js';
 import { canBeSaid, sentencesOf } from './lines.js';
 import { roastLine } from './roast.js';
 
@@ -210,7 +211,7 @@ const READ_OUT = 6; // lost paragraphs, while you put them back
  * the folder is, if it's somewhere we can put a file, and `woke` is how long nothing happened there before this.
  * Gives the cues the stage plays, in order.
  */
-export function writeShow({ family, strangers = [], texts, lines = {}, zone, place = null, woke = null }) {
+export function writeShow({ family, strangers = [], texts, lines = {}, zone, place = null, woke = null, own = false }) {
   const show = castShow({ family });
   const { copies, final, star, second, twin, keeper, cut, lost, of, called, newest } = show;
   const questions = questionsFor({ family });
@@ -312,6 +313,15 @@ export function writeShow({ family, strangers = [], texts, lines = {}, zone, pla
     cue('faint', { id: star.id });
   }
 
+  // For a visitor's own uploaded folder, surface one verified mechanical contradiction across their drafts.
+  if (own) {
+    const gossip = findGossip(family, texts);
+    if (gossip) {
+      cue('caption', { big: gossip.big, small: gossip.small });
+      host(gossip.line, { laugh: true });
+    }
+  }
+
   // ---- the others
   if (second) {
     cue('enter', { id: second.id, seat: 1, mood: 'proud' });
@@ -395,7 +405,7 @@ export function writeLoss({ family, strangers = [], texts, zone, mine, over, fee
     { cue: 'caption', big: `Your line is in ${holding} of these ${files.length} files`, small: `${by} saved his old copy on top of ${name}` },
     say('host', `${capital(inWords(files.length))} files, and your line is in ${holding ? inWords(holding) : 'none'} of them.`),
     { cue: 'enter', id: mine, seat: 3, mood: 'cry', holding: [lost.key] },
-    { cue: 'caption', big: roast.big, small: roast.small },
+    { cue: 'caption', big: roast.big, small: roast.small, roast: roast.id },
     say('host', roast.line, { laugh: true, roast: roast.id }),
     { cue: 'reunion', id: final.id, from: mine, keys: [lost.key] },
     { cue: 'caption', big: final.name, small: `${family.sure ? 'The real final' : 'Probably the final'}. It never got your line` },

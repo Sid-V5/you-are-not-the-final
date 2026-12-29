@@ -20,9 +20,11 @@ button:disabled { opacity: .6; cursor: default; }
 .hero-field { position: relative; display: grid; gap: 4px; }
 .hero-field textarea { width: 100%; min-height: 2.6em; padding: 8px 12px; border: 3px dashed var(--rose); border-radius: 6px; background: #ffe8f1; color: #7a0d2d; font: 400 clamp(15px, 1.3vw, 20px)/1.3 Georgia, "Times New Roman", serif; resize: none; }
 .hero-field textarea::placeholder { color: #a3123a; opacity: .72; }
+.meter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .meter { justify-self: start; display: inline-block; padding: 2px 10px; border-radius: 999px; background: #f2e8f8; color: #5c3a6e; font: 700 13.5px/1.3 Barlow, sans-serif; }
 .meter.ready { background: #d6f5e3; color: #0a6b39; }
 .meter.short { background: #ffe0e6; color: #a3123a; }
+.privacy-note { font: 600 13px/1.25 Barlow, sans-serif; color: #6a4a63; }
 .meter-row { margin: -.3em 0 .7em !important; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hero-actions .big { padding: 9px 22px 11px; font-size: clamp(19px, 1.8vw, 25px); }

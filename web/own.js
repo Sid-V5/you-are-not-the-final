@@ -60,7 +60,7 @@ export function showsFrom(copies, final) {
   const { families, strangers, texts } = sortOut(copies, final);
   return families.map((family) => {
     const lines = guessLines(questionsFor({ family, strangers }), texts);
-    return { kind: 'yours', family, strangers, texts, zone, voices: {}, speakHere: true, cues: writeShow({ family, strangers, texts, lines, zone }) };
+    return { kind: 'yours', family, strangers, texts, zone, voices: {}, speakHere: true, cues: writeShow({ family, strangers, texts, lines, zone, own: true }) };
   });
 }
 

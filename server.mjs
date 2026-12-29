@@ -5,8 +5,11 @@ import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { briefly, paths as diskPaths, readDiary, readRecord } from './lib/store.mjs';
 import { WORD_TYPE } from './lib/box.mjs';
+import { createLimits, visitorOf } from './lib/limits.mjs';
+import { connectRoast, liveRoast } from './lib/roast-live.mjs';
+import { briefly, paths as diskPaths, readDiary, readRecord } from './lib/store.mjs';
+import { FEWEST, wordCount } from './web/engine/roast.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const EVERY = 15 * 60_000; // the automation's quarter of an hour
@@ -151,9 +154,59 @@ export async function status(paths, now = Date.now()) {
   };
 }
 
-/** files comes from fileList, and paths says where /home/show is. */
-export function createPublicServer({ files, paths }) {
+/** Looks up connectors at most every 30s so a live roast never spams the gateway. */
+function remembering(connect, fresh = 30_000) {
+  let kit = null;
+  let looked = 0;
+  return () => {
+    if (Date.now() - looked > fresh) {
+      looked = Date.now();
+      kit = connect();
+      kit.catch(() => { looked = 0; });
+    }
+    return kit;
+  };
+}
+
+/** Visitor's address, honouring Fly.io's proxy header when present. */
+const visitorFrom = (req) => visitorOf(req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress);
+
+const MOST_ROASTING = 3;
+
+/** files comes from fileList, and paths says where /home/show is. `connect` enables live Gemini + Deepgram roasts. */
+export function createPublicServer({ files, paths, connect = null, limits = null }) {
+  const kit = connect ? remembering(connect) : null;
+  const meter = limits ?? (connect ? createLimits({ file: join(paths.home, 'limits.json') }) : null);
+  let roasting = 0;
+
   return makeServer(async (req, res, path) => {
+    if (path === '/api/roast' && kit) {
+      const visitor = visitorFrom(req);
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const { think } = await kit().catch(() => ({}));
+        return sendJson(res, 200, { left: think ? meter.left('roast', visitor) : 0 });
+      }
+      if (req.method !== 'POST') throw new HttpError(405, 'Not like that.');
+      const site = req.headers['sec-fetch-site'];
+      if (site && site !== 'same-origin' && site !== 'none') throw new HttpError(403, 'Not from there.');
+      const { line } = await readBody(req, 1024);
+      const text = typeof line === 'string' ? line.replace(/[\s\p{Cc}]+/gu, ' ').trim() : '';
+      if (!text || text.length > 160 || wordCount(text) < FEWEST) throw new HttpError(400, 'Six words at least, up to 160 characters.');
+      const { think, voice } = await kit().catch(() => ({}));
+      if (!think) throw new HttpError(503, 'Live roasts are offline just now.');
+      if (roasting >= MOST_ROASTING || !meter.take('roast', visitor)) throw new HttpError(429, 'Monty needs a breather. Try again in a moment.');
+      roasting++;
+      try {
+        const result = await liveRoast({ text, think, voice });
+        if (!result) throw new HttpError(502, 'Monty had nothing printable to say.');
+        return sendJson(res, 200, result);
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+        throw new HttpError(503, 'Live roast timed out.');
+      } finally {
+        roasting--;
+      }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Not like that.');
     if (path === '/api/status') return sendJson(res, 200, await status(paths));
     const entry = files.get(path);
@@ -163,7 +216,8 @@ export function createPublicServer({ files, paths }) {
 }
 
 async function main() {
-  const server = createPublicServer({ files: await fileList(join(HERE, 'web')), paths: diskPaths() });
+  const paths = diskPaths();
+  const server = createPublicServer({ files: await fileList(join(HERE, 'web')), paths, connect: () => connectRoast() });
   const port = Number(process.env.PORT) || 8080;
   server.listen(port, () => console.log(`The public page is on port ${port}.`));
 }

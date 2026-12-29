@@ -254,7 +254,10 @@ export function createStage(root, { onAsk, onEnd } = {}) {
 
     const reading = Math.max(1300, (text.split(/\s+/).length / PACE) * 1000);
     const voice = show.voices?.[n];
-    if (voice) {
+    if (cue.audioBytes) {
+      live = true;
+      live = await sound.speakBytes(cue.audioBytes, run.hurry);
+    } else if (voice) {
       live = true;
       live = await sound.speak(show.base + voice.file, run.hurry);
     }
@@ -737,10 +740,29 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       dress();
       Object.values(show.voices ?? {}).slice(0, 4).forEach(({ file }) => sound.prepare(show.base + file));
       let before;
+      let liveRoastChecked = false;
       for (const [i, cue] of show.cues.entries()) {
         if (mine.over) return;
         if (i === from) mine.fast = false;
         if (cue.when && cue.when !== (mine.back?.length === 0 ? 'out' : 'in')) continue;
+        // If a live Sprite roast was started when the visitor pressed the button, swap it in seamlessly before Monty's joke.
+        if (cue.roast && show.pendingRoast && !liveRoastChecked && !mine.fast) {
+          liveRoastChecked = true;
+          const live = await Promise.race([show.pendingRoast, new Promise((done) => setTimeout(() => done(null), 1200))]);
+          if (live && !mine.over) {
+            for (const target of show.cues) {
+              if (!target.roast) continue;
+              if (target.cue === 'caption') { target.big = live.big; target.small = live.small; }
+              if (target.cue === 'say') {
+                target.text = live.line;
+                delete target.aloud;
+                if (live.audioBytes) target.audioBytes = live.audioBytes;
+                else if (show.voices) delete show.voices[target.n];
+              }
+            }
+            show.onLiveRoast?.();
+          }
+        }
         if (cue.cue === 'ask' && mine.fast) mine.hurry = new Promise((done) => { hurryUp = done; });
         await cues[cue.cue]?.(cue, before, show.cues[i + 1]);
         before = cue;

@@ -12,6 +12,9 @@ const BORING = new Set([
   'than', 'then', 'only', 'also', 'will', 'your', 'ours', 'mine', 'still', 'here', 'even', 'much', 'most',
 ]);
 
+/** "a 9-word" or "an 11-word" (and 8, 18, 80-89). */
+const aWord = (n) => `${n === 8 || n === 11 || n === 18 || (n >= 80 && n <= 89) ? 'an' : 'a'} ${n}-word`;
+
 /** Words counted the exact way the engine counts them. */
 export const wordCount = (text) => notebook().wording(String(text ?? '')).words.length;
 
@@ -137,7 +140,7 @@ const RULES = [
       const found = [...digits, ...words];
       return (digits.length >= 1 || words.length >= 2) && {
         big: `Exact numbers: ${found.slice(0, 3).join(', ')}`,
-        small: `Suspiciously specific for a ${count}-word line`,
+        small: `Suspiciously specific for ${aWord(count)} line`,
       };
     },
   },

@@ -33,7 +33,7 @@ test('list asks for the dates and sha1, page by page', async (t) => {
   const all = await box.list(folder);
   assert.equal(all.length, 1100);
   for (const field of ['id', 'name', 'sha1', 'size', 'modified_at', 'content_modified_at']) assert.ok(field in all[0], field);
-  assert.match(pretend.seen.at(-1).path, /fields=name,size,sha1,etag,modified_at,content_modified_at&limit=1000&offset=1000/);
+  assert.match(pretend.seen.at(-1).path, /fields=name,size,sha1,etag,file_version,modified_at,content_modified_at&limit=1000&offset=1000/);
 });
 
 test('a new file and a new version carry the Word type, and a clash is a 409', async (t) => {
@@ -115,6 +115,16 @@ test('an upload only counts if Box ends up with what was sent', async (t) => {
   assert.equal((await box.create('0', 'x.docx', Buffer.from('one'))).id, '7');
   await assert.rejects(box.create('0', 'x.docx', Buffer.from('one more')), (error) => error.status === 'half');
   await assert.rejects(box.replace('7', 'x.docx', Buffer.from('on'), '1'), (error) => error.status === 'half');
+
+  // Missing sha1 from Box also means the upload cannot be trusted.
+  const noHash = createServer((req, res) => req.resume().on('end', () => {
+    res.writeHead(201, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ entries: [{ id: '8', name: 'x.docx' }] }));
+  }));
+  await new Promise((done) => noHash.listen(0, '127.0.0.1', done));
+  t.after(() => noHash.close());
+  const box2 = createBox({ base: `http://127.0.0.1:${noHash.address().port}`, backoff: 1 });
+  await assert.rejects(box2.create('0', 'x.docx', Buffer.from('one')), (error) => error.status === 'half');
 });
 
 test('a clip that breaks off after a word is asked for again, and an ordinary one is not', async (t) => {

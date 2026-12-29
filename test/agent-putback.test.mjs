@@ -116,32 +116,96 @@ test('an answer to an old show cannot undo a newer one', async (t) => {
   for (const line of [added, LOST]) assert.ok(text.includes(line), line);
 });
 
-test('nothing goes into a final that somebody has worked on since the show', async (t) => {
+test('nothing goes into a final that somebody has worked on since the show, and a new show is held', async (t) => {
   const h = await looked(t);
   const added = 'The mayor is now coming after all, so somebody has to find the good chair for the front row.';
   h.put('Fete v2.docx', await docx([...BASE, ...MAIN, added], { by: 'Tom', day: 9 }));
   const before = snapshot(h);
-  await assert.rejects(h.putBack(1, h.keys), /worked on Fete v2\.docx since that show/);
+  await assert.rejects(h.putBack(1, h.keys), /worked on Fete v2\.docx since that show.*made show 2/);
   assert.deepEqual(snapshot(h), before);
   assert.deepEqual(await readAnswers(h.paths), {}, 'and nothing is claimed');
 
-  // One look later there is a show about it as it is now.
-  assert.deepEqual((await h.look()).news, [2]);
-  await h.putBack(2, h.keys);
+  // Show 2 was already held from the updated folder, and approving it includes the newer work.
+  const show2 = await h.episode(2);
+  await h.putBack(2, show2.family.lost.map(({ key }) => key));
   assert.ok((await textsIn(h.file(OURS).bytes)).includes(added));
 
   h.pretend.box.remove(h.file('Fete v2.docx').id);
-  await assert.rejects(h.putBack(2, h.keys), /Fete v2\.docx has gone from the folder/);
+  await assert.rejects(h.putBack(2, show2.family.lost.map(({ key }) => key)), /Fete v2\.docx has gone from the folder/);
 });
 
-test('saved again without a word changed: the file is made from the one that is there now', async (t) => {
+test('adding a newer draft or re-saving a copy before approving writes nothing and holds a new show', async (t) => {
   const h = await looked(t);
-  h.put('Fete v2.docx', await docx([...BASE, ...MAIN], { by: 'Vera', day: 8 }));
-  assert.deepEqual((await h.look()).news, []);
+  const newer = 'The village brass band has requested four extra chairs near the cider stall.';
+  h.put('Fete v3.docx', await docx([...BASE, ...MAIN, newer], { by: 'Vera', day: 8 }));
+  const before = snapshot(h);
+  await assert.rejects(h.putBack(1, h.keys), /Fete v3\.docx turned up in the folder.*made show 2/);
+  assert.deepEqual(snapshot(h), before);
+  const show2 = await h.episode(2);
+  await h.putBack(2, show2.family.lost.map(({ key }) => key));
+  const text = await textsIn(h.file(OURS).bytes);
+  assert.ok(text.includes(newer));
+  assert.ok(text.includes(LOST));
+});
+
+test('restoring an older version of THE ACTUAL FINAL.docx is never overwritten', async (t) => {
+  const h = await looked(t);
   await h.putBack(1, h.keys);
-  const { by, paragraphs } = await engine.readWord(h.file(OURS).bytes);
-  assert.equal(by, 'Vera');
-  assert.ok(paragraphs.some(({ text }) => text === LOST));
+  const v1 = Buffer.from(h.file(OURS).bytes);
+  // Put back again -> version 2 of our file
+  await h.putBack(1, h.keys);
+  assert.equal(versions(h, OURS), 2);
+  // User restores version 1 bytes (creates Box version 3 with a new etag/version id)
+  h.put(OURS, v1);
+  assert.equal(versions(h, OURS), 3);
+  // Approving show 1 must NOT overwrite the user's restored file: refuses stale folder and holds show 2.
+  await assert.rejects(h.putBack(1, h.keys), /THE ACTUAL FINAL\.docx turned up.*made show 2/);
+  assert.equal(versions(h, OURS), 3, 'restored file stays untouched');
+  // Even after a new lost paragraph arrives and show 3 is approved, our restored file is STILL never overwritten.
+  h.put('Extra.docx', await docx([...BASE, 'Bring a spare umbrella because the weather forecast is looking grim.'], { by: 'Al', day: 15 }));
+  assert.deepEqual((await h.look()).news, [3]);
+  const s3 = await h.episode(3);
+  assert.deepEqual(await h.putBack(3, s3.family.lost.map(({ key }) => key)), { name: 'THE ACTUAL FINAL (2).docx' });
+  assert.equal(versions(h, OURS), 3);
+});
+
+test('a file edited and changed back between looks is noticed by Box version id', async (t) => {
+  const orig = await docx([...BASE, ...MAIN], { by: 'Tom', day: 3, sat: [1, 2] });
+  const middle = await docx([...BASE, ...MAIN, 'Nadia typed this extra paragraph before someone restored the old file.'], { by: 'Nadia', day: 4, sat: [1, 2, 3] });
+  const h = await home(t, {
+    'Fete.docx': await docx(BASE, { day: 2, sat: [1] }),
+    'Fete v2.docx': orig,
+  }, { keeps: true });
+  assert.deepEqual((await h.look()).news, [1]);
+  // Between polls: edited to `middle`, then reverted back to identical `orig` bytes.
+  h.put('Fete v2.docx', middle);
+  h.put('Fete v2.docx', orig);
+  const res = await h.look();
+  assert.deepEqual(res.news, [2], 'version id change was noticed despite identical sha1');
+  const show2 = await h.episode(2);
+  assert.ok(show2.family.lost.some(({ text }) => text.includes('Nadia typed this extra paragraph')));
+});
+
+test('approving identical boilerplate in one family does not carry into an unrelated family', async (t) => {
+  const shared = 'Please bring your own folding chair because the hall is short this year.';
+  const menu = ['Soup of the day is leek and potato with a warm roll from the bakery.', 'The pie is steak and ale and comes with mash and a great deal of gravy.'];
+  const h = await home(t, {
+    ...await notice(),
+    'Fete_side.docx': await docx([...BASE, shared], { by: 'Al', day: 5 }),
+    'Menu.docx': await docx(menu, { day: 2 }),
+    'Menu a.docx': await docx([...menu, shared], { by: 'Bea', day: 3 }),
+    'Menu b.docx': await docx([...menu, 'We are very sorry but the fish has been taken off until further notice.', 'Coffee is served in the lounge and the mints are on the house tonight.'], { day: 4 }),
+  });
+  assert.deepEqual((await h.look()).news, [1, 2]);
+  const s1 = await h.episode(1);
+  const s2 = await h.episode(2);
+  const k1 = s1.family.lost.find(({ text }) => text === shared).key;
+  const k2 = s2.family.lost.find(({ text }) => text === shared).key;
+  assert.notEqual(k1, k2, 'keys are scoped to their family');
+  await h.putBack(1, [k1]);
+  const answers = await readAnswers(h.paths);
+  assert.equal(answers[k1], 'in');
+  assert.equal(answers[k2], undefined);
 });
 
 test('a copy that somebody made of our file is theirs, whatever it is called', async (t) => {
@@ -150,7 +214,14 @@ test('a copy that somebody made of our file is theirs, whatever it is called', a
   const theirs = 'THE ACTUAL FINAL (4).docx';
   h.put(theirs, h.file(OURS).bytes);
   h.pretend.box.remove(h.file(OURS).id);
-  assert.deepEqual(await h.putBack(1, h.keys), { name: OURS });
+  // Dropping a copy before approving rejects stale show 1 without touching theirs.
+  await assert.rejects(h.putBack(1, h.keys), /THE ACTUAL FINAL \(4\)\.docx turned up/);
+  assert.equal(versions(h, theirs), 1);
+  // After a new branch turns up and a fresh show is approved, theirs is still never overwritten.
+  h.put('Extra.docx', await docx([...BASE, 'Remember to lock the back gate once the catering van has left.'], { by: 'Bea', day: 18 }));
+  await h.look();
+  const latest = await h.episode((await h.diary()).findLast(({ did }) => did === 'made').number);
+  assert.deepEqual(await h.putBack(latest.number, latest.family.lost.map(({ key }) => key)), { name: OURS });
   assert.equal(versions(h, theirs), 1);
 });
 

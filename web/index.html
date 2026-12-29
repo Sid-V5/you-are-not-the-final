@@ -26,10 +26,22 @@
       <div class="front">
         <svg class="knit" aria-hidden="true"></svg>
         <h1>You Are Not the Final</h1>
-        <button class="nose" id="start" disabled><span>Start the show</span></button>
+        <button class="nose" id="start" disabled><span>Watch the show</span></button>
         <div class="patch">
-          <p>Your Box folder has <i>final</i>, <i>final_v2</i> and <i>FINAL_REAL_USE_THIS</i>. An agent puts them all on a trashy talk show<span class="more">, knits the evidence into an ugly sweater,</span> and finds out which one is really the final. <span class="more">Then it gives it back the paragraphs it lost.</span></p>
-          <a class="button" href="#yours">Put your own folder on</a>
+          <form class="hero-invite" id="hero-toast">
+            <p class="hero-ask"><b>Write one line for the best man’s speech.</b> Tom will save over it. I’ll find it.</p>
+            <div class="hero-field">
+              <textarea id="hero-line" aria-label="Your line for the best man’s speech" rows="2" maxlength="160" placeholder="I have seen Dan cry at three adverts and one sandwich."></textarea>
+              <span class="meter" aria-live="polite">0 of 6 words minimum</span>
+            </div>
+            <div class="hero-actions">
+              <button class="big" id="lose-hero" type="submit" disabled>Lose my line</button>
+              <button class="quiet-btn" id="fill-hero" type="button">Fill in a ready line</button>
+              <button class="link-btn" id="watch-hero" type="button" disabled>or just watch the show</button>
+              <a class="link-btn" href="#yours">or drop your own folder</a>
+            </div>
+            <p class="said" role="status" hidden></p>
+          </form>
         </div>
       </div>
 
@@ -64,12 +76,16 @@
 
     <section class="knitwear" id="toast">
       <h2>Lose a line of your own</h2>
-      <p class="label">You’re invited too. Write one line for the best man’s speech. Then Tom will save his copy on top of it.</p>
+      <p class="label">Write one line for the best man’s speech — six words or more. Tom will save his copy on top of it, Monty will inspect what you wrote, and you can stitch it back into Word.</p>
       <form class="invite">
         <div class="sheet"><p class="file name"></p><div class="writing"><p class="above"></p>
           <textarea aria-label="Your line for the speech" rows="2" maxlength="160" placeholder="I have seen Dan cry at three adverts and one sandwich."></textarea>
+          <p class="meter-row"><span class="meter" aria-live="polite">0 of 6 words minimum</span></p>
           <p class="below"></p></div></div>
-        <button class="big">Let Tom save over it</button>
+        <div class="invite-actions">
+          <button class="big" type="submit">Lose my line</button>
+          <button class="quiet-btn fill-ready" type="button">Fill in a ready line</button>
+        </div>
         <p class="said" role="status" hidden></p>
       </form>
       <p class="label">The speech is made up, but the rest is real. Your line goes into a Word file, Tom’s file goes on top of it, and the code that runs on the Sprite has to find it. Nobody tells it what to look for. Here the page keeps the copy that Tom saved over. In your Box folder, that’s the Sprite’s job. Nothing you write leaves your browser.</p>
@@ -97,7 +113,7 @@
         <li class="label"><h3>It remembers</h3><p>It keeps the versions it sees. That’s how it knew about Nadia’s two paragraphs. Tom had saved another copy over them, and there was no trace of them left in the folder. If your Box plan keeps older versions, it reads those too.</p></li>
         <li class="label"><h3>It does the maths</h3><p>Word hides a number in the file for every sitting somebody types in. So it can tell a paragraph that was cut from one that never arrived. The final is at the end of the newest line of work, unless an older one has three times as much in it. Names don’t count, however loud.</p></li>
         <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences. Gemini picks which one, by its number. It never writes a word, so the worst a file can do is talk it into a different line.</p></li>
-        <li class="label"><h3>It asks you</h3><p>A paragraph somebody cut stays cut. One the final never got is a loose thread, and nothing goes back in until you stitch it. It goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
+        <li class="label"><h3>It asks you</h3><p>It goes by Word’s own numbers to tell a cut paragraph from a lost one — though a cut paragraph can still turn up as a candidate when files are missing or pasted across. Nothing goes back in without your yes. Whatever you stitch goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
         <li class="label diary" hidden><h3>It keeps a diary</h3><ul></ul></li>
       </ol>
       <div class="label"><h3>What it gets wrong</h3>

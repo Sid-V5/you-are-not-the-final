@@ -286,14 +286,27 @@ export function speakHere(text, { who, stopped }) {
   const choice = ownVoices();
   if (!choice.length || !on) return Promise.resolve(false);
   return new Promise((done) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(startGuard);
+      clearTimeout(endGuard);
+      done(ok);
+    };
     const line = new SpeechSynthesisUtterance(text);
     const n = [...who].reduce((sum, letter) => sum + letter.codePointAt(0), 0);
     line.voice = choice[n % choice.length];
     line.pitch = who === 'host' ? 1.2 : 0.7 + (n % 8) / 10;
     line.rate = 1.12;
-    line.onend = () => done(true);
-    line.onerror = () => done(false);
-    stopped.then(() => { speechSynthesis.cancel(); done(true); });
+    // Some browsers silently drop or stall speechSynthesis without firing onend; never hang the stage.
+    const maxMs = Math.max(4500, text.split(/\s+/).length * 650);
+    const startGuard = setTimeout(() => { try { speechSynthesis.cancel(); } catch {} finish(false); }, 1400);
+    const endGuard = setTimeout(() => { try { speechSynthesis.cancel(); } catch {} finish(true); }, maxMs);
+    line.onstart = () => clearTimeout(startGuard);
+    line.onend = () => finish(true);
+    line.onerror = () => finish(false);
+    stopped.then(() => { try { speechSynthesis.cancel(); } catch {} finish(true); });
     speechSynthesis.speak(line);
   });
 }

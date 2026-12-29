@@ -22,7 +22,9 @@ export function createPretendBox({ keeps = false } = {}) {
     ? { type: 'folder', id: entry.id, name: entry.name }
     : {
       type: 'file', id: entry.id, name: entry.name, size: entry.bytes.length, sha1: entry.sha1,
-      etag: String(entry.versions.length - 1), modified_at: entry.modified_at, content_modified_at: entry.content_modified_at,
+      etag: String(entry.versions.length - 1),
+      file_version: { type: 'file_version', id: entry.versions.at(-1).id },
+      modified_at: entry.modified_at, content_modified_at: entry.content_modified_at,
     });
 
   const named = (folder, name) => childrenOf(folder).find((one) => one.name.toLowerCase() === name.toLowerCase());

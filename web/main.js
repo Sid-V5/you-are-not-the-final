@@ -1,11 +1,11 @@
-// The public page: the made-up folder's show, and yours if you drop one on it.
+// The public page: the visitor's own line comes first, then the made-up folder's show, and yours if you drop one on it.
 import { layOut } from './evidence.js';
 import { createFront } from './front.js';
 import { mend } from './mend.js';
 import { filesFrom, filesOf, readFiles, showsFrom, shuffled } from './own.js';
 import { createPlayer, finish, orIsIt, putBackIn, writeDiary } from './player.js';
 import * as sound from './sound.js';
-import { loseLine, placeIn } from './toast.js';
+import { FEWEST, loseLine, placeIn, READY_LINES, wordCount } from './toast.js';
 import { familiesOf } from './engine/family.js';
 import { rescue } from './engine/rescue.js';
 
@@ -15,6 +15,9 @@ const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const RESCUED = 'THE ACTUAL FINAL.docx';
 
 let picks = []; // the lost paragraphs that are going back in
+let diaryEntries = []; // the diary as shown, updated with what you really put back on this page
+let knownToast = null; // hashes of pre-recorded toast MP3s, from web/toast/index.json
+let readyAt = 0;
 
 const player = createPlayer({
   uncover: (ms) => front.leave(ms),
@@ -92,11 +95,48 @@ function forget() {
   $('.memory [value=today]').click();
 }
 
+/** A Word-like tracked-change preview of what was put back into the final. */
+function trackedPreview(finalName, chosen) {
+  const wrap = document.createDocumentFragment();
+  const bar = document.createElement('p');
+  bar.className = 'doc-bar';
+  const left = document.createElement('span');
+  left.textContent = RESCUED;
+  const right = document.createElement('span');
+  right.textContent = `Tracked change in ${finalName}`;
+  bar.append(left, right);
+
+  const body = document.createElement('div');
+  body.className = 'doc-body';
+  for (const one of chosen.slice(0, 2)) {
+    const p = document.createElement('p');
+    p.className = 'doc-ins';
+    const ins = document.createElement('ins');
+    ins.textContent = one.text;
+    const meta = document.createElement('span');
+    meta.className = 'doc-meta';
+    meta.textContent = `Inserted by ${one.by || 'You'} · Word tracked change (w:ins)`;
+    p.append(ins, meta);
+    body.append(p);
+  }
+  wrap.append(bar, body);
+  return wrap;
+}
+
+/** Keeps the public diary honest about how many paragraphs were really put back in this session. */
+function recordPutBack(count) {
+  const base = diaryEntries.filter(({ did }) => did !== 'put back');
+  diaryEntries = [...base, { at: new Date().toISOString(), did: 'put back', count }];
+  writeDiary(diaryEntries);
+}
+
 function afterwards(show) {
   const { family, kind, before } = show;
   const chosen = picks;
   const mine = kind === 'toast';
   const final = family.copies.find(({ id }) => id === family.final).name;
+
+  if (family.lost.length) recordPutBack(chosen.length);
 
   async function download() {
     const { bytes } = (await copiesOf(show)).find(({ id }) => id === family.final);
@@ -115,47 +155,98 @@ function afterwards(show) {
     what: chosen.length
       ? `${putBackIn(final, chosen.length)}. Nothing else in it was touched.`
       : `It’s ${family.sure ? '' : 'probably '}${final}. Nothing was put back into it.`,
+    preview: chosen.length ? trackedPreview(final, chosen) : null,
     buttons: [
-      chosen.length && ['Download it', download],
+      chosen.length && [`Download ${RESCUED}`, download],
       show === demo && !$('#toast').hidden && ['Lose a line of your own', '#toast'],
       !$('.memory').hidden && ['Take its memory away', forget],
       !mine && ['Swap all the names round', swap],
       mine && ['Lose another line', '#toast'],
       kind === 'yours' ? ['Did I get it wrong?', '#wrong'] : ['Put your own folder on', '#yours'],
-      mine ? ['Watch the big show', () => play(demo)] : ['Watch it again', () => play(show)],
+      mine ? ['Watch the full show', () => play(demo)] : ['Watch it again', () => play(show)],
     ],
     aside: {
       yours: family.sure ? 'All of this happened in your browser.' : 'I wasn’t certain it’s this one. If I got it wrong, tell me which it is and I’ll do the show again.',
-      toast: 'This page kept the copy that Tom saved over. In your Box folder, that’s the Sprite’s job.',
+      toast: 'Your line is inside the downloaded Word file as a real tracked change. Open it in Word to accept or reject it.',
       swapped: before === family.final ? 'It’s the same document as last time. Names don’t count.'
         : 'It’s not the same document as last time. These files don’t all say when they were saved, so I was guessing.',
     }[kind] ?? 'With a real folder this lands back in your Box, next to the others.',
   });
 }
 
-// ---------------------------------------------------------------- a line of your own
+// ---------------------------------------------------------------- a line of your own (first screen + #toast)
 
-function invite() {
-  const place = placeIn(demo);
-  const form = $('.invite');
-  const [line, button, trouble] = ['textarea', 'button', '.said'].map((one) => form.querySelector(one));
-  $('#toast').hidden = !place;
-  if (!place) return;
-  for (const part of ['name', 'above', 'below']) form.querySelector(`.${part}`).textContent = place[part];
+function wireToastForm(form, { fillButton, submitButton }) {
+  const line = form.querySelector('textarea');
+  const meter = form.querySelector('.meter');
+  const trouble = form.querySelector('.said');
+
+  const updateMeter = () => {
+    const n = wordCount(line.value);
+    if (!n) {
+      meter.textContent = `0 of ${FEWEST} words minimum`;
+      meter.className = 'meter';
+    } else if (n < FEWEST) {
+      meter.textContent = `${n} of ${FEWEST} words — ${FEWEST - n} more to go`;
+      meter.className = 'meter short';
+    } else {
+      meter.textContent = `${n} words — ready for Tom`;
+      meter.className = 'meter ready';
+    }
+  };
+  updateMeter();
+
+  line.oninput = () => {
+    trouble.hidden = true;
+    updateMeter();
+  };
   line.onkeydown = (event) => {
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault(); // one line is all you get
     form.requestSubmit();
   };
+  if (fillButton) {
+    fillButton.onclick = () => {
+      line.value = READY_LINES[readyAt++ % READY_LINES.length];
+      trouble.hidden = true;
+      updateMeter();
+      submitButton.focus({ preventScroll: true });
+    };
+  }
   form.onsubmit = async (event) => {
     event.preventDefault();
     sound.wake(); // while it's still your press
-    button.disabled = true;
-    await copiesOf(demo).then((copies) => loseLine(line.value.trim() || line.placeholder, demo, copies))
+    const raw = line.value.trim();
+    if (!raw) {
+      line.value = READY_LINES[readyAt++ % READY_LINES.length];
+      updateMeter();
+    }
+    submitButton.disabled = true;
+    await copiesOf(demo).then((copies) => loseLine(line.value.trim(), demo, copies, { knownToast }))
       .then((show) => { trouble.hidden = true; return play(show); })
       .catch((error) => { trouble.hidden = false; trouble.textContent = error.message; });
-    button.disabled = false;
+    submitButton.disabled = false;
   };
+}
+
+function invite() {
+  const place = placeIn(demo);
+  $('#toast').hidden = !place;
+  if (!place) return;
+  const sectionForm = $('#toast .invite');
+  for (const part of ['name', 'above', 'below']) sectionForm.querySelector(`.${part}`).textContent = place[part];
+  wireToastForm(sectionForm, {
+    fillButton: sectionForm.querySelector('.fill-ready'),
+    submitButton: sectionForm.querySelector('button[type="submit"]'),
+  });
+  const heroForm = $('#hero-toast');
+  if (heroForm) {
+    wireToastForm(heroForm, {
+      fillButton: $('#fill-hero'),
+      submitButton: $('#lose-hero'),
+    });
+    $('#lose-hero').disabled = false;
+  }
 }
 
 // ---------------------------------------------------------------- your own folder
@@ -193,7 +284,12 @@ for (const kind of ['dragenter', 'dragover', 'dragleave', 'drop']) {
 
 // ---------------------------------------------------------------- opening up
 
-const demo = { base: RECORDED, ...await (await fetch(`${RECORDED}episode.json`)).json() };
+const [demoJson, toastIndex] = await Promise.all([
+  fetch(`${RECORDED}episode.json`).then((r) => r.json()),
+  fetch('toast/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+]);
+if (Array.isArray(toastIndex)) knownToast = new Set(toastIndex);
+const demo = { base: RECORDED, ...demoJson };
 let screen;
 const front = createFront($('.front'), (seen) => {
   screen = seen;
@@ -202,14 +298,21 @@ const front = createFront($('.front'), (seen) => {
 player.pose(demo, screen);
 offerToForget(demo);
 invite();
-$('#start').onclick = () => {
+
+const watchBigShow = () => {
   sound.wake();
   sound.sounds.jingle();
   play(demo);
 };
+$('#start').onclick = watchBigShow;
 $('#start').disabled = false;
+if ($('#watch-hero')) {
+  $('#watch-hero').onclick = watchBigShow;
+  $('#watch-hero').disabled = false;
+}
 
 // There may be no agent behind this copy of the page. Then it's the diary that was recorded with the show.
 const status = await fetch('api/status').catch(() => null);
 const live = status?.ok && status.headers.get('content-type')?.includes('json');
-writeDiary(live ? (await status.json()).diary : await (await fetch(`${RECORDED}diary.json`)).json());
+diaryEntries = live ? (await status.json()).diary : await (await fetch(`${RECORDED}diary.json`)).json();
+writeDiary(diaryEntries);

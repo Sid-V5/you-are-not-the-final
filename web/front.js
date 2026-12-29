@@ -74,10 +74,10 @@ export function createFront(root, seen) {
     const trimming = [top, top + yoke - row].map((y) => put(middle % (stitch * 4), y.toFixed(1), path(Array.from({ length: Math.ceil(W / stitch / 4) + 2 }, (_, i) => `M${((i - 1) * 4 * stitch).toFixed(1)} 0h${(2 * stitch).toFixed(1)}v${row.toFixed(1)}h${(-2 * stitch).toFixed(1)}z`).join(''), 'fill="url(#front-loud5)"'))).join('');
 
     // The television takes whatever room is left between the words and the label.
-    const round = Math.max(tall ? 50 : 46, 62 * u); // the nose
-    const labelTop = H - patch.offsetHeight - Math.max(12, 18 * u);
-    const from = top + yoke + 74 * u;
-    const height = Math.max(60 * u, labelTop - round * 1.25 - from); // before the page has its styles, there's no room at all
+    const round = Math.max(tall ? 38 : 42, (tall ? 44 : 54) * u); // the nose
+    const labelTop = H - patch.offsetHeight - Math.max(10, 14 * u);
+    const from = top + yoke + (tall ? 56 : 64) * u;
+    const height = Math.max(70 * u, labelTop - round * 1.15 - from); // before the page has its styles, there's no room at all
     const width = Math.min(height * 1.86, W - 2 * arm - (tall ? 44 : 60) * u);
     screen = { x: middle - width / 2, y: from, width, height };
     const [edge, corner] = [20 * u, 30 * u];

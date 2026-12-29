@@ -262,8 +262,10 @@ function findLost(order, final, { threads, byRow }, book) {
     }
   }
   const column = (thread) => threads.indexOf(thread);
+  // Scope approvals to this document family, so approving boilerplate in one document never carries to an unrelated one.
+  const scope = keyOf(order[0].copy.root || order[0].wordings.slice(0, 3).map(({ text }) => text).join('\n'));
   return new Map([...lost].sort(([s, a], [t, b]) => a.after - b.after || column(s) - column(t))
-    .map(([thread, one]) => [thread, { key: keyOf(one.text), column: column(thread), ...one }]));
+    .map(([thread, one]) => [thread, { key: `${scope}:${keyOf(one.text)}`, column: column(thread), ...one }]));
 }
 
 /** The first copy with this wording wrote it. We get it from one that's still here, if there is one. */

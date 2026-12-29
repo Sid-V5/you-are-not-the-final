@@ -61,11 +61,16 @@ export function createPlayer({ onAsk, onEnd, bug, uncover }) {
 export const putBackIn = (name, count) => `${name}, with ${count > 1 ? `${count} paragraphs put back as tracked changes` : 'one paragraph put back as a tracked change'}`;
 
 /** The panel at the end of a show. `buttons` are [words, what it does] or [words, address]; the first is the big one. */
-export function finish({ heading, what, buttons, aside }) {
+export function finish({ heading, what, preview, buttons, aside }) {
   const box = $('.after');
-  box.innerHTML = '<h2></h2><p class="what"></p><div class="after-buttons"></div><p class="aside" role="status"></p>';
+  box.innerHTML = '<h2></h2><p class="what"></p><div class="after-preview" hidden></div><div class="after-buttons"></div><p class="aside" role="status"></p>';
   box.querySelector('h2').textContent = heading;
   box.querySelector('.what').textContent = what;
+  const shown = box.querySelector('.after-preview');
+  if (preview) {
+    shown.hidden = false;
+    shown.replaceChildren(preview);
+  }
   box.querySelector('.aside').textContent = aside;
   const trouble = (error) => { box.querySelector('.aside').textContent = error.message; };
   box.querySelector('.after-buttons').append(...buttons.filter(Boolean).map(([words, does], i) => {

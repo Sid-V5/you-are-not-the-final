@@ -4,11 +4,11 @@
 
 Your Box folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
-**[Watch the show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Lose a line of your own](https://DEMO-ADDRESS/#toast)** (type one, and see if it finds it) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
+**[Lose a line of your own](https://DEMO-ADDRESS)** (write six words, Tom saves over them, Monty roasts your writing and stitches it back into Word in under 30 seconds) · **[Watch the full show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
 
 ## Tonight's guests
 
-It's the morning of the wedding, and there are nine Word files in the folder. All of it is made up.
+It's the morning of the wedding, and there are nine Word files in the folder: eight speech drafts plus an unrelated invoice. All of it is made up.
 
 - **`FINAL_REAL_USE_THIS`** was saved last and has the loudest name. Tom, the best man, opened an old copy on his phone and fixed one typo. It was one letter, in a story about Amsterdam that the groom's mother had already cut. *It is NOT the final.*
 - **A ghost.** On Monday evening Nadia opened `_final`, wrote two paragraphs about the groom's dad, and saved. Tom still had the file open, and saved his over hers. There's no trace of her paragraphs in the folder, and a free Box account doesn't keep older versions. The agent had looked on Monday, so it still has them.
@@ -24,7 +24,7 @@ Then Monty staples it, and one new file appears in your Box folder: `THE ACTUAL 
 
 This is the part that isn't a joke. Compare two copies, and you'll see that one has a paragraph the other hasn't. You won't see why.
 
-- Somebody **cut** it. Then it should stay cut. The evidence says who and when, but nobody asks you about it.
+- Somebody **cut** it. It goes by Word's own sitting numbers to tell cut from lost, though when files are missing or text was pasted across, a previously cut paragraph can still be offered. Nothing goes back in without your yes.
 - Or it got **lost**: written in some other copy, and the final never had it. That's the one you want to hear about.
 
 Word happens to know. It gives every sitting a random number, stamps what you type with it, and keeps a list in the file of all the sittings that file has been through. So:

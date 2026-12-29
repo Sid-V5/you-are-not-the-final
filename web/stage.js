@@ -257,7 +257,8 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     if (voice) {
       live = true;
       live = await sound.speak(show.base + voice.file, run.hurry);
-    } else if (show.speakHere) {
+    }
+    if (!live && show.speakHere) {
       live = await sound.speakHere(cue.aloud ?? text, { who, stopped: run.hurry });
     }
     if (!live) await wait(reading);
@@ -433,7 +434,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         const sound = { cry: 'aww', shy: 'aww' }[mood] ?? (next?.aside ? null : 'laugh');
         if (sound) crowd(sound);
         await wait(next?.aside ? 120 : 420);
-      } else if (aside && before?.cue === 'say') {
+      } else if (cue.laugh || (aside && before?.cue === 'say')) {
         crowd('laugh');
         await wait(260);
       }
@@ -620,7 +621,6 @@ export function createStage(root, { onAsk, onEnd } = {}) {
       strip();
       $('.line').hidden = true;
       look([Math.min(x, startX) - 190, 268, Math.abs(startX - x) + 380, 430], 1.03);
-      crowd('violin');
       sound.sounds.steps();
       await Promise.all(babies.map((el, i) => move(el, hops((startX + i * 90 - spots[i]) / small, 5), 1250 + i * 200, 'linear')));
       listener = id;

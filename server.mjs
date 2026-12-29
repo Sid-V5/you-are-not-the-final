@@ -133,7 +133,7 @@ export function makeServer(handle) {
     }
   });
   server.headersTimeout = 10_000;
-  server.requestTimeout = 15_000;
+  server.requestTimeout = 22_000;
   server.keepAliveTimeout = 5_000;
   server.maxConnections = 500;
   return server;

@@ -400,7 +400,7 @@ export function writeLoss({ family, strangers = [], texts, zone, mine, over, fee
     return { cue: 'say', n: ++n, who, text, ...(read !== text && { aloud: read }), ...more };
   };
   return [
-    { cue: 'folder', ids: files, fresh: over, note: 'yours' },
+    { cue: 'folder', place: 'Box', ids: files, fresh: over, note: 'yours' },
     { cue: 'over', by },
     { cue: 'caption', big: `Your line is in ${holding} of these ${files.length} files`, small: `${by} saved his old copy on top of ${name}` },
     say('host', `${capital(inWords(files.length))} files, and your line is in ${holding ? inWords(holding) : 'none'} of them.`),

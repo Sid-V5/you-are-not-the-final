@@ -132,7 +132,8 @@ export function mend(root, { lost: any, show, skipped }) {
     <div class="done">${lost.length > 3 ? '<button type="button" class="every">Stitch them all in</button>' : ''}<button class="big"></button><p>They go in as tracked changes, so you can still say no in Word.</p></div>`;
   const boxes = [...form.querySelectorAll('input')];
   const writing = form.querySelector('.writing');
-  const button = form.querySelector('.big');
+  const button = form.querySelector('.done button[type="submit"], .done .big');
+  const note = form.querySelector('.done p');
   const slipOf = (box) => box.closest('.slip');
   const threads = new Map([...form.querySelectorAll('.thread')].map((el) => [el.dataset.key, el]));
 
@@ -142,7 +143,12 @@ export function mend(root, { lost: any, show, skipped }) {
       threads.get(box.value).classList.toggle('in', box.checked);
       slipOf(box).querySelector('em').textContent = box.checked ? 'Pull it out' : 'Stitch it in';
     }
+    form.classList.toggle('none-picked', !count);
+    button.className = count ? 'big' : 'quiet-btn';
     button.textContent = count ? 'Staple it' : several ? 'Leave them out' : 'Leave it out';
+    note.textContent = count
+      ? 'They go in as tracked changes, so you can still say no in Word.'
+      : `Tap ${several ? 'a loose thread' : 'the loose thread'} (or “Stitch it in”) to add it as a Word tracked change, then staple it.`;
   }
 
   /** Moves the row along in the hoop until this thread is in the middle, unless they can all be seen at once. */

@@ -168,8 +168,8 @@ function remembering(connect, fresh = 30_000) {
   };
 }
 
-/** Visitor's address, honouring Fly.io's proxy header when present. */
-const visitorFrom = (req) => visitorOf(req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress);
+/** Visitor's address, honouring Fly.io's proxy header when present (never spoofable X-Forwarded-For). */
+const visitorFrom = (req) => visitorOf(req.headers['fly-client-ip'] || req.socket?.remoteAddress);
 
 const MOST_ROASTING = 3;
 
@@ -184,7 +184,9 @@ export function createPublicServer({ files, paths, connect = null, limits = null
       const visitor = visitorFrom(req);
       if (req.method === 'GET' || req.method === 'HEAD') {
         const { think } = await kit().catch(() => ({}));
-        return sendJson(res, 200, { left: think ? meter.left('roast', visitor) : 0 });
+        const body = JSON.stringify({ left: think ? meter.left('roast', visitor) : 0 });
+        res.writeHead(200, { 'content-type': TYPES['.json'], 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store' });
+        return res.end(req.method === 'HEAD' ? undefined : body);
       }
       if (req.method !== 'POST') throw new HttpError(405, 'Not like that.');
       const site = req.headers['sec-fetch-site'];
@@ -194,7 +196,8 @@ export function createPublicServer({ files, paths, connect = null, limits = null
       if (!text || text.length > 160 || wordCount(text) < FEWEST) throw new HttpError(400, 'Six words at least, up to 160 characters.');
       const { think, voice } = await kit().catch(() => ({}));
       if (!think) throw new HttpError(503, 'Live roasts are offline just now.');
-      if (roasting >= MOST_ROASTING || !meter.take('roast', visitor)) throw new HttpError(429, 'Monty needs a breather. Try again in a moment.');
+      if (roasting >= MOST_ROASTING) throw new HttpError(503, 'Monty is roasting someone else right now. Try again in a moment.');
+      if (!meter.take('roast', visitor)) throw new HttpError(429, 'Monty needs a breather. Try again tomorrow.');
       roasting++;
       try {
         const result = await liveRoast({ text, think, voice });

@@ -1,10 +1,12 @@
 // Mechanically verified gossip for visitors' own uploaded folders: zero hallucination, never alters recorded demos.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { familiesOf } from '../web/engine/family.js';
 import { findGossip } from '../web/engine/gossip.js';
 import { guessLines } from '../web/engine/lines.js';
 import { questionsFor, writeShow } from '../web/engine/script.js';
+import { sampleMessyCopies, showsFrom } from '../web/own.js';
 
 const copy = (id, name, saved, paragraphs) => ({
   id,
@@ -128,4 +130,18 @@ test('writeShow weaves gossip into visitor-uploaded shows (own: true) without al
   assert.ok(!recordedCues.some(({ big }) => big === '£1,200 vs £1,850'));
   assert.ok(ownCues.some(({ cue, big }) => cue === 'caption' && big === '£1,200 vs £1,850'));
   assert.ok(ownCues.some(({ cue, who, text, laugh }) => cue === 'say' && who === 'host' && laugh && text.includes('£1,850')));
+});
+
+test('sampleMessyCopies builds 4 valid .docx files in-browser with verified gossip and a lost paragraph', async () => {
+  const demo = JSON.parse(await readFile(new URL('../web/recorded/episode.json', import.meta.url), 'utf8'));
+  const firstOriginal = Object.values(demo.originals)[0];
+  const templateBytes = new Uint8Array(await readFile(new URL(`../web/recorded/${firstOriginal}`, import.meta.url)));
+
+  const copies = await sampleMessyCopies(templateBytes);
+  assert.equal(copies.length, 4);
+  const [show] = showsFrom(copies);
+  assert.ok(show, 'produces a family show');
+  assert.equal(show.family.copies.find(({ id }) => id === show.family.final).name, 'Document2 (1).docx');
+  assert.ok(show.family.lost.some(({ text }) => /council noise curfew/i.test(text)));
+  assert.ok(show.cues.some(({ cue, big }) => cue === 'caption' && big === '£1,200 vs £1,850'));
 });

@@ -36,6 +36,12 @@
                 <span class="meter" aria-live="polite">0 of 6 words minimum</span>
                 <span class="privacy-note" data-privacy>Nothing you write leaves this browser.</span>
               </div>
+              <div class="dare-chips" aria-label="Quick dares">
+                <span>Try a dare:</span>
+                <button class="dare-chip" type="button" data-dare="Dan drove his car straight into a duck pond on the way to church.">Duck pond</button>
+                <button class="dare-chip" type="button" data-dare="Dan literally tried to microwave a whole foil tray of lasagne twice.">Microwave lasagne</button>
+                <button class="dare-chip" type="button" data-dare="Does anybody here actually remember why Dan was banned from bowling?">Banned from bowling</button>
+              </div>
             </div>
             <div class="hero-actions">
               <button class="big" id="lose-hero" type="submit" disabled>Lose my line</button>
@@ -103,6 +109,7 @@
         <b>Drop your Word files here</b>
         <span>or press to choose them. You need two copies of something, at least.</span>
       </label>
+      <p><button class="quiet-btn" id="sample-folder" type="button">No .docx files handy? Try a messy 4-draft budget folder</button></p>
       <p class="said" role="status" hidden></p>
       <p class="label">Your files stay on this computer. The page does all the work in your browser and has nowhere to send them. Turn your wifi off first, if you like. Here it can only see the copies you give it. The agent also remembers the ones that were there before.</p>
     </section>
@@ -115,7 +122,7 @@
         <li class="label"><h3>It looks</h3><p>The agent lives on a Fly.io Sprite, which is asleep nearly all day. Every fifteen minutes it wakes up, looks in one Box folder, and goes back to sleep if nobody has saved anything.</p></li>
         <li class="label"><h3>It remembers</h3><p>It keeps the versions it sees. That’s how it knew about Nadia’s two paragraphs. Tom had saved another copy over them, and there was no trace of them left in the folder. If your Box plan keeps older versions, it reads those too.</p></li>
         <li class="label"><h3>It does the maths</h3><p>Word hides a number in the file for every sitting somebody types in. So it can tell a paragraph that was cut from one that never arrived. The final is at the end of the newest line of work, unless an older one has three times as much in it. Names don’t count, however loud.</p></li>
-        <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences. Gemini picks which one, by its number. It never writes a word, so the worst a file can do is talk it into a different line.</p></li>
+        <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences — Gemini picks which one by its number and never writes a guest’s dialogue, so the worst a file can do is talk it into a different line. On the live public demo, Gemini only writes Monty’s custom one-line roast of the sentence you type.</p></li>
         <li class="label"><h3>It asks you</h3><p>It goes by Word’s own numbers to tell a cut paragraph from a lost one — though a cut paragraph can still turn up as a candidate when files are missing or pasted across. Nothing goes back in without your yes. Whatever you stitch goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
         <li class="label diary" hidden><h3>It keeps a diary</h3><ul></ul></li>
       </ol>

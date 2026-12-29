@@ -73,14 +73,16 @@ export function createFront(root, seen) {
     const title = lines.map((words, i) => put((middle - (widths[i] * stitch) / 2).toFixed(1), (top + (2.5 + i * 9) * row).toFixed(1), knitted(words, stitch, row, i * 3))).join('');
     const trimming = [top, top + yoke - row].map((y) => put(middle % (stitch * 4), y.toFixed(1), path(Array.from({ length: Math.ceil(W / stitch / 4) + 2 }, (_, i) => `M${((i - 1) * 4 * stitch).toFixed(1)} 0h${(2 * stitch).toFixed(1)}v${row.toFixed(1)}h${(-2 * stitch).toFixed(1)}z`).join(''), 'fill="url(#front-loud5)"'))).join('');
 
-    // The television takes whatever room is left between the words and the label.
-    const round = Math.max(tall ? 38 : 42, (tall ? 44 : 54) * u); // the nose
-    const labelTop = H - patch.offsetHeight - Math.max(10, 14 * u);
-    const from = top + yoke + (tall ? 56 : 64) * u;
-    const height = Math.max(70 * u, labelTop - round * 1.15 - from); // before the page has its styles, there's no room at all
-    const width = Math.min(height * 1.86, W - 2 * arm - (tall ? 44 : 60) * u);
+    // The television takes whatever room is left between the words and the label, leaving clear room for the nose.
+    const round = Math.max(tall ? 30 : 38, (tall ? 34 : 44) * u); // the nose
+    const edge = 20 * u;
+    const corner = 30 * u;
+    const labelTop = H - patch.offsetHeight - Math.max(12, 16 * u);
+    const from = top + yoke + (tall ? 48 : 58) * u;
+    const noseClear = tall ? 10 : round * 1.48 + edge * 0.5;
+    const height = Math.max(70 * u, labelTop - noseClear - from); // before the page has its styles, there's no room at all
+    const width = Math.min(height * 1.86, W - 2 * arm - (tall ? 36 : 60) * u);
     screen = { x: middle - width / 2, y: from, width, height };
-    const [edge, corner] = [20 * u, 30 * u];
     const hole = box(screen.x, from, width, height, corner);
     const frame = box(screen.x - edge, from - edge, width + 2 * edge, height + 2 * edge, corner + edge * 0.8);
 
@@ -119,12 +121,16 @@ export function createFront(root, seen) {
       <path d="${frame}${hole}" fill="#8a5a2e" fill-rule="evenodd" stroke="${ink}" stroke-width="${7 * u}"/>
       <path d="M${screen.x + width * 0.1} ${from}h${width * 0.13}L${screen.x + width * 0.06} ${from + height}h${-width * 0.05}v${-height * 0.4}z" fill="#fff" opacity=".13"/>
       ${put(middle, from - edge * 0.8, eye(-40) + eye(40), { size: u })}`;
-    Object.assign(nose.style, { left: `${middle - round}px`, top: `${from + height + edge * 0.5 - round * 0.72}px`, width: `${2 * round}px`, height: `${2 * round}px`, fontSize: `${Math.max(15, round * 0.31)}px` });
+    const noseTop = Math.min(from + height + edge * 0.5 - round * 0.72, labelTop - 2 * round - 6);
+    Object.assign(nose.style, { left: `${middle - round}px`, top: `${Math.max(top + yoke, noseTop)}px`, width: `${2 * round}px`, height: `${2 * round}px`, fontSize: `${Math.max(15, round * 0.31)}px` });
     seen(screen);
   }
 
   nose.insertAdjacentHTML('afterbegin', `<svg viewBox="-64 -64 128 128" aria-hidden="true">${fluff()}</svg>`);
-  new ResizeObserver(draw).observe(root);
+  const ro = new ResizeObserver(draw);
+  ro.observe(root);
+  ro.observe(patch);
+  addEventListener('resize', draw);
   document.fonts?.ready.then(draw); // the label is taller or shorter in its own letters
   draw();
 

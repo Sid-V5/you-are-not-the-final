@@ -182,7 +182,7 @@ test('POST and GET /api/roast enforce validation, CSRF, offline handling, concur
   assert.equal(off.status, 503);
   assert.equal(limits.left('roast', '198.51.100.7'), before, 'offline 503 must not consume quota');
 
-  // Concurrency cap (3 in flight max -> 4th gets 429).
+  // Concurrency cap (3 in flight max -> 4th gets transient 503, not quota-killing 429).
   online = true;
   holdNext = true;
   const held = [
@@ -192,7 +192,7 @@ test('POST and GET /api/roast enforce validation, CSRF, offline handling, concur
   ];
   await new Promise((done) => setTimeout(done, 40));
   const fourth = await post({ line: 'One two three four five six seven.' }, { 'fly-client-ip': '10.0.0.4' });
-  assert.equal(fourth.status, 429);
+  assert.equal(fourth.status, 503);
   holdNext = false;
   while (waiters.length) waiters.pop()();
   const done = await Promise.all(held);

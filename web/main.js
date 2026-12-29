@@ -2,7 +2,7 @@
 import { layOut } from './evidence.js';
 import { createFront } from './front.js';
 import { mend } from './mend.js';
-import { filesFrom, filesOf, readFiles, showsFrom, shuffled } from './own.js';
+import { filesFrom, filesOf, readFiles, sampleMessyCopies, showsFrom, shuffled } from './own.js';
 import { createPlayer, finish, orIsIt, putBackIn, writeDiary } from './player.js';
 import * as sound from './sound.js';
 import { FEWEST, loseLine, placeIn, READY_LINES, wordCount } from './toast.js';
@@ -29,14 +29,19 @@ function decodeBase64(text) {
   return bytes;
 }
 
+let liveSprite = false; // true when /api/status answered from the live Sprite (never overwrite real Box diary)
+
 function setPrivacyCopy(live) {
   const copy = live
-    ? 'Live Sprite mode: your line goes to Gemini & Deepgram via Fly.io connectors for a custom roast (nothing is stored).'
+    ? 'Live on Fly.io Sprite · Gemini & Deepgram roast your line (nothing stored)'
     : 'Nothing you write leaves this browser.';
-  for (const el of document.querySelectorAll('[data-privacy]')) el.textContent = copy;
+  for (const el of document.querySelectorAll('[data-privacy]')) {
+    el.textContent = copy;
+    el.classList.toggle('live', live);
+  }
 }
 
-/** Asks the Sprite for a bespoke Monty roast (Gemini + Deepgram). Gives null if slow (>7s) or unavailable. */
+/** Asks the Sprite for a bespoke Monty roast (Gemini + Deepgram). Gives null if slow (>12.5s) or unavailable. */
 async function requestLiveRoast(line) {
   if (liveRoastLeft <= 0) return null;
   try {
@@ -44,7 +49,7 @@ async function requestLiveRoast(line) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ line }),
-      signal: AbortSignal.timeout(7200),
+      signal: AbortSignal.timeout(12500),
     });
     if (!reply.ok) {
       if (reply.status === 429) {
@@ -179,7 +184,7 @@ function afterwards(show) {
   const mine = kind === 'toast';
   const final = family.copies.find(({ id }) => id === family.final).name;
 
-  if (family.lost.length) recordPutBack(chosen.length);
+  if (!liveSprite && show === demo && family.lost.length) recordPutBack(chosen.length);
 
   async function download() {
     const { bytes } = (await copiesOf(show)).find(({ id }) => id === family.final);
@@ -192,6 +197,13 @@ function afterwards(show) {
   async function swap() {
     play({ ...yours(shuffled(await copiesOf(show)), family), kind: 'swapped', before: family.final });
   }
+  const roastCue = mine && show.cues.find((c) => c.roast && c.cue === 'say');
+  async function copyRoast() {
+    if (!roastCue) return;
+    const quote = `Monty Clinch on my speech line: “${roastCue.text}” — You Are Not the Final`;
+    await navigator.clipboard?.writeText(quote);
+    $('.after .aside').textContent = 'Copied Monty’s roast to your clipboard.';
+  }
 
   finish({
     heading: chosen.length ? RESCUED : 'The final has left the building',
@@ -201,16 +213,17 @@ function afterwards(show) {
     preview: chosen.length ? trackedPreview(final, chosen) : null,
     buttons: [
       chosen.length && [`Download ${RESCUED}`, download],
+      mine && roastCue && navigator.clipboard && ['Copy Monty’s roast', copyRoast],
       show === demo && !$('#toast').hidden && ['Lose a line of your own', '#toast'],
       !$('.memory').hidden && ['Take its memory away', forget],
-      !mine && ['Swap all the names round', swap],
+      ['Swap all the names round', swap],
       mine && ['Lose another line', '#toast'],
       kind === 'yours' ? ['Did I get it wrong?', '#wrong'] : ['Put your own folder on', '#yours'],
       mine ? ['Watch the full show', () => play(demo)] : ['Watch it again', () => play(show)],
     ],
     aside: {
       yours: family.sure ? 'All of this happened in your browser.' : 'I wasn’t certain it’s this one. If I got it wrong, tell me which it is and I’ll do the show again.',
-      toast: 'Your line is inside the downloaded Word file as a real tracked change. Open it in Word to accept or reject it.',
+      toast: 'Your line is inside the downloaded Word file as a real tracked change (w:ins). On your own Box folder, the Sprite uploads THE ACTUAL FINAL.docx straight to Box via Fly.io’s keyless connector.',
       swapped: before === family.final ? 'It’s the same document as last time. Names don’t count.'
         : 'It’s not the same document as last time. These files don’t all say when they were saved, so I was guessing.',
     }[kind] ?? 'With a real folder this lands back in your Box, next to the others.',
@@ -256,6 +269,14 @@ function wireToastForm(form, { fillButton, submitButton }) {
       submitButton.focus({ preventScroll: true });
     };
   }
+  for (const chip of form.querySelectorAll('.dare-chip')) {
+    chip.onclick = () => {
+      line.value = chip.dataset.dare;
+      trouble.hidden = true;
+      updateMeter();
+      form.requestSubmit();
+    };
+  }
   form.onsubmit = async (event) => {
     event.preventDefault();
     sound.wake(); // while it's still your press
@@ -264,17 +285,29 @@ function wireToastForm(form, { fillButton, submitButton }) {
       line.value = READY_LINES[readyAt++ % READY_LINES.length];
       updateMeter();
     }
-    submitButton.disabled = true;
     const text = line.value.trim();
-    // Fire live Gemini + Deepgram roast in parallel at t=0 so it arrives while Tom is saving over their line.
-    const pendingRoast = liveRoastLeft > 0 ? requestLiveRoast(text) : null;
+    // Validate BEFORE hitting /api/roast so invalid or duplicate lines never cause 400s or waste quota.
+    if (wordCount(text) < FEWEST) {
+      trouble.hidden = false;
+      trouble.textContent = 'Six words at least, please. Nobody misses a short one.';
+      return;
+    }
+    submitButton.disabled = true;
     await copiesOf(demo).then((copies) => loseLine(text, demo, copies, { knownToast }))
       .then((show) => {
         trouble.hidden = true;
+        const pendingRoast = liveRoastLeft > 0 && text.length <= 160 ? requestLiveRoast(text) : null;
         if (pendingRoast) {
           show.liveSent = true;
           show.pendingRoast = pendingRoast;
-          show.onLiveRoast = () => { $('.bug').textContent = 'Your line · roasted live by Gemini + Deepgram (nothing stored).'; };
+          show.onLiveRoast = (live) => {
+            $('.bug').textContent = live.audioBytes
+              ? 'Your line · roasted live by Gemini + Deepgram (nothing stored).'
+              : 'Your line · roasted live by Gemini (nothing stored).';
+          };
+          show.onLiveFallback = () => {
+            $('.bug').textContent = 'Your line · local counted joke (live roast fell back).';
+          };
         }
         return play(show);
       })
@@ -336,6 +369,26 @@ for (const kind of ['dragenter', 'dragover', 'dragleave', 'drop']) {
   });
 }
 
+$('#sample-folder').onclick = async ({ currentTarget: btn }) => {
+  sound.wake();
+  btn.disabled = true;
+  said('Building 4 messy drafts in your browser…');
+  try {
+    const base = (await copiesOf(demo))[0].bytes;
+    const copies = await sampleMessyCopies(base);
+    const show = yours(copies);
+    said('');
+    if (show) play(show);
+  } catch (error) {
+    said(error.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// Hide any unfilled placeholder repo link until make-public.sh sets the real repository URL.
+for (const link of document.querySelectorAll('a[href*="CODE-ADDRESS"]')) link.hidden = true;
+
 // ---------------------------------------------------------------- opening up
 
 const [demoJson, toastIndex] = await Promise.all([
@@ -370,7 +423,8 @@ const [status, roastInfo] = await Promise.all([
   fetch('api/status').catch(() => null),
   fetch('api/roast').catch(() => null),
 ]);
-const live = status?.ok && status.headers.get('content-type')?.includes('json');
+const live = Boolean(status?.ok && status.headers.get('content-type')?.includes('json'));
+liveSprite = live;
 diaryEntries = live ? (await status.json()).diary : await (await fetch(`${RECORDED}diary.json`)).json();
 writeDiary(diaryEntries);
 if (roastInfo?.ok && roastInfo.headers.get('content-type')?.includes('json')) {

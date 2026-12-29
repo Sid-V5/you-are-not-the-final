@@ -9,7 +9,7 @@ This file is the contract between the parts.
 - Node 22 or newer, ES modules, **no packages at all**. Browser code is plain JavaScript, HTML, CSS and SVG with no build step.
 - Small and readable. Judges will read it. Short functions, plain names, comments only where the reason isn't obvious.
 - Words people see are plain British English, no jargon.
-- **Code decides, never the model.** Which copy is the final, who came from whom and what got lost are worked out by comparing text. The model never writes a word of the show: it only points at a line that is already in a file, by its number.
+- **Code decides, never the model.** Which copy is the final, who came from whom and what got lost are worked out by comparing text. For document casting, the model never writes a word of a guest's dialogue: it only points at a line that is already in a file, by its number. (On the live public demo, Gemini only writes Monty's custom one-line roast of a visitor's own sentence.)
 - **The guests can only answer in their own sentences.** Every line a document says is really in that document.
 - **Your files are never changed, renamed or deleted.** The agent adds one file of its own.
 - **Never pretend.** Anything recorded says when. Anything that ran against stand-ins for Fly.io, Box, Gemini or Deepgram is marked `"kind": "rehearsal"`, and the page says so. The demo folder is made up, and the page says that too.

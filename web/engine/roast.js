@@ -139,7 +139,7 @@ const RULES = [
       const words = text.match(NUMBER_WORDS) ?? [];
       const found = [...digits, ...words];
       return (digits.length >= 1 || words.length >= 2) && {
-        big: `Exact numbers: ${found.slice(0, 3).join(', ')}`,
+        big: `Exact number${found.length === 1 ? '' : 's'}: ${found.slice(0, 3).join(', ')}`,
         small: `Suspiciously specific for ${aWord(count)} line`,
       };
     },

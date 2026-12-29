@@ -572,6 +572,7 @@ export function createStage(root, { onAsk, onEnd } = {}) {
     async faint({ id }) {
       const person = people.get(id);
       if (!person) return;
+      listener = null;
       strip();
       $('.line').hidden = true;
       look('guests', 1);
@@ -748,8 +749,23 @@ export function createStage(root, { onAsk, onEnd } = {}) {
         // If a live Sprite roast was started when the visitor pressed the button, swap it in seamlessly before Monty's joke.
         if (cue.roast && show.pendingRoast && !liveRoastChecked && !mine.fast) {
           liveRoastChecked = true;
-          const live = await Promise.race([show.pendingRoast, new Promise((done) => setTimeout(() => done(null), 1200))]);
+          let settled = false;
+          const suspense = setTimeout(() => {
+            if (settled || mine.over || mine.fast) return;
+            look('host');
+            point('open');
+            strip('Reading your line…', 'Monty has thoughts');
+            sound.sounds.roll();
+          }, 420);
+          const live = await Promise.race([
+            show.pendingRoast.finally(() => { settled = true; clearTimeout(suspense); }),
+            new Promise((done) => setTimeout(() => done(null), 4600)),
+            mine.hurry.then(() => null),
+          ]);
+          settled = true;
+          clearTimeout(suspense);
           if (live && !mine.over) {
+            show.roastUsed = live;
             for (const target of show.cues) {
               if (!target.roast) continue;
               if (target.cue === 'caption') { target.big = live.big; target.small = live.small; }
@@ -760,7 +776,9 @@ export function createStage(root, { onAsk, onEnd } = {}) {
                 else if (show.voices) delete show.voices[target.n];
               }
             }
-            show.onLiveRoast?.();
+            show.onLiveRoast?.(live);
+          } else if (!mine.over) {
+            show.onLiveFallback?.();
           }
         }
         if (cue.cue === 'ask' && mine.fast) mine.hurry = new Promise((done) => { hurryUp = done; });

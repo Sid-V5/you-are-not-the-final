@@ -53,7 +53,7 @@ When there are no numbers, because the file has been through a program like Libr
 | **Which copy is the final, who grew out of whom, what was cut, what was lost** | Code, by comparing the text. Names count for nothing: press *Swap all the names round* at the end of the show, and the same document wins |
 | **What a guest says** | The guest. **Every line is a real sentence from that document.** Gemini sees the sentences with numbers in front and answers with a number, so it can't write a word. The worst a cheeky file can do is talk it into a different one of its own lines |
 | **Whether the final already says it in other words** | Gemini can point at a paragraph that seems to. That only adds a warning. It never takes anything off the list |
-| **What Monty says** | We wrote the show script and 17 counted writing jokes; code fills in the names, dates and counts. On the live Sprite, Gemini and Deepgram also write and voice a custom roast for a visitor's line (nothing is stored), falling back to the counted jokes offline |
+| **What Monty says** | We wrote the show script and 17 counted writing jokes; code fills in the names, dates and counts. On the live Sprite, Gemini and Deepgram also write and voice a custom roast for a visitor's line (we don't keep it), falling back to the counted jokes offline |
 | **What goes back in** | You |
 
 The parts worth reading: [`web/engine/family.js`](web/engine/family.js) (the tree, the final, cut or lost), [`web/engine/rescue.js`](web/engine/rescue.js) (tracked changes, stitched into the final without touching anything else in it) and [`lib/casting.mjs`](lib/casting.mjs) (all the model is allowed to do).
@@ -103,7 +103,7 @@ The page can do the sums on files you drop on it. It can't do what the agent doe
 
 ## Try it now, with no accounts
 
-**[Lose a line of your own.](https://DEMO-ADDRESS/#toast)** Write one sentence for the best man's speech. It goes into a real Word file, Tom's file goes on top of it, and the code that runs on the Sprite has to find it again. Nobody tells it what to look for. On the live Sprite, Monty roasts your specific line via Fly.io's Gemini and Deepgram connectors (nothing is stored, with daily limits and a local fallback). Then you can download the mended Word file, with your line in it as a tracked change by "You". Here the page keeps the copy that Tom saved over, which in your Box folder is the Sprite's job. Take its memory away, and your line is gone for good.
+**[Lose a line of your own.](https://DEMO-ADDRESS/#toast)** Write one sentence for the best man's speech. It goes into a real Word file, Tom's file goes on top of it, and the code that runs on the Sprite has to find it again. Nobody tells it what to look for. On the live Sprite, Monty roasts your specific line via Fly.io's Gemini and Deepgram connectors (we don't keep it, there are daily limits, and there's a joke on the page for when they're slow). Then you can download the mended Word file, with your line in it as a tracked change by "You". Here the page keeps the copy that Tom saved over, which in your Box folder is the Sprite's job. Take its memory away, and your line is gone for good.
 
 **[Or put your own folder on.](https://DEMO-ADDRESS/#yours)** Drop in your own Word files. They stay in your browser too.
 

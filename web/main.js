@@ -33,7 +33,7 @@ let liveSprite = false; // true when /api/status answered from the live Sprite (
 
 function setPrivacyCopy(live) {
   const copy = live
-    ? 'Live on Fly.io Sprite · Gemini & Deepgram roast your line (nothing stored)'
+    ? 'Live: your line goes to Gemini and Deepgram for the joke. We don’t keep it.'
     : 'Nothing you write leaves this browser.';
   for (const el of document.querySelectorAll('[data-privacy]')) {
     el.textContent = copy;
@@ -78,7 +78,7 @@ const player = createPlayer({
   bug({ kind, made, liveSent }) {
     if (kind === 'yours') return 'Your files. Nothing leaves this browser.';
     if (kind === 'swapped') return 'Same files, names swapped round';
-    if (kind === 'toast') return liveSent ? 'Your line · live Sprite roast (nothing is stored).' : 'Your line. Nothing leaves this browser.';
+    if (kind === 'toast') return liveSent ? 'Your line, sent to Gemini and Deepgram for the joke.' : 'Your line. Nothing leaves this browser.';
     const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(made));
     return `${kind === 'rehearsal' ? 'Rehearsal' : 'Recorded on the Sprite'}, ${day}. Made-up folder.`;
   },
@@ -302,8 +302,8 @@ function wireToastForm(form, { fillButton, submitButton }) {
           show.pendingRoast = pendingRoast;
           show.onLiveRoast = (live) => {
             $('.bug').textContent = live.audioBytes
-              ? 'Your line · roasted live by Gemini + Deepgram (nothing stored).'
-              : 'Your line · roasted live by Gemini (nothing stored).';
+              ? 'Your line, roasted live by Gemini and Deepgram.'
+              : 'Your line, roasted live by Gemini.';
           };
           show.onLiveFallback = () => {
             $('.bug').textContent = 'Your line · local counted joke (live roast fell back).';

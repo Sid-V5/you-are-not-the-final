@@ -4,7 +4,7 @@
 
 Your Box folder has `final`, `final_v2` and `FINAL_REAL_USE_THIS`. A trashy talk show works out which copy is really the final, and reunites it with the paragraphs it never knew it had.
 
-**[Lose a line of your own](https://DEMO-ADDRESS)** (write six words, Tom saves over them, Monty roasts your writing and stitches it back into Word in under 30 seconds) · **[Watch the full show](https://DEMO-ADDRESS)** (under two minutes, with sound) · **[Put your own folder on it](https://DEMO-ADDRESS/#yours)** (your files stay in your browser) · **[The video](https://VIDEO-ADDRESS)**
+**[Lose a line of your own](https://a-final-episode-canti.sprites.app)** (write six words, Tom saves over them, Monty roasts your writing and stitches it back into Word in under 30 seconds) · **[Watch the full show](https://a-final-episode-canti.sprites.app)** (under two minutes, with sound) · **[Put your own folder on it](https://a-final-episode-canti.sprites.app/#yours)** (your files stay in your browser)
 
 ## Tonight's guests
 
@@ -83,7 +83,7 @@ node test/engine-histories.mjs 20000000 1000
 
 The page can do the sums on files you drop on it. It can't do what the agent does, because it wasn't there on Monday.
 
-- **It remembers.** The versions it has read are on the Sprite's disk, so saving over somebody doesn't lose them. On [the page](https://DEMO-ADDRESS/#evidence) you can take its memory away. Your browser works it all out again from the Word files in the folder that morning, and the two missing paragraphs become none. Nobody would ever have known. If your Box plan keeps older versions, it reads those too, and can find what was saved over before it ever looked.
+- **It remembers.** The versions it has read are on the Sprite's disk, so saving over somebody doesn't lose them. On [the page](https://a-final-episode-canti.sprites.app/#evidence) you can take its memory away. Your browser works it all out again from the Word files in the folder that morning, and the two missing paragraphs become none. Nobody would ever have known. If your Box plan keeps older versions, it reads those too, and can find what was saved over before it ever looked.
 - **It sleeps.** An automation wakes it every fifteen minutes. It looks in the folder, and if nobody has saved anything it goes straight back to sleep.
 - **It can't be talked round by an old show.** Once there's a newer show about the same copies, only that one can put anything back. And if somebody has worked on the final since the show, it looks again first.
 - **It doesn't nag.** It only makes a show when the verdict changes, when somebody saves a newer copy that isn't the final, or when another paragraph gets lost. Say no to a paragraph once, and it won't make another show just to ask you again.
@@ -103,9 +103,9 @@ The page can do the sums on files you drop on it. It can't do what the agent doe
 
 ## Try it now, with no accounts
 
-**[Lose a line of your own.](https://DEMO-ADDRESS/#toast)** Write one sentence for the best man's speech. It goes into a real Word file, Tom's file goes on top of it, and the code that runs on the Sprite has to find it again. Nobody tells it what to look for. On the live Sprite, Monty roasts your specific line via Fly.io's Gemini and Deepgram connectors (we don't keep it, there are daily limits, and there's a joke on the page for when they're slow). Then you can download the mended Word file, with your line in it as a tracked change by "You". Here the page keeps the copy that Tom saved over, which in your Box folder is the Sprite's job. Take its memory away, and your line is gone for good.
+**[Lose a line of your own.](https://a-final-episode-canti.sprites.app/#toast)** Write one sentence for the best man's speech. It goes into a real Word file, Tom's file goes on top of it, and the code that runs on the Sprite has to find it again. Nobody tells it what to look for. On the live Sprite, Monty roasts your specific line via Fly.io's Gemini and Deepgram connectors (we don't keep it, there are daily limits, and there's a joke on the page for when they're slow). Then you can download the mended Word file, with your line in it as a tracked change by "You". Here the page keeps the copy that Tom saved over, which in your Box folder is the Sprite's job. Take its memory away, and your line is gone for good.
 
-**[Or put your own folder on.](https://DEMO-ADDRESS/#yours)** Drop in your own Word files. They stay in your browser too.
+**[Or put your own folder on.](https://a-final-episode-canti.sprites.app/#yours)** Drop in your own Word files. They stay in your browser too.
 
 **Or run the whole thing** with Node 22 or newer. This plays the week before the wedding in a pretend Box, has the agent look in every evening, and leaves both pages up at `localhost:8080` and `localhost:8081`:
 
@@ -134,7 +134,7 @@ You need a Fly.io account, a Box folder with too many Word files in it, and keys
 3. **Move in.** In a shell on the Sprite:
 
    ```bash
-   sudo git clone https://CODE-ADDRESS /opt/show
+   sudo git clone https://github.com/Sid-V5/you-are-not-the-final /opt/show
    ```
 
    ```bash

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You Are Not the Final</title>
+  <meta name="description" content="Your Box folder has final, final_v2 and FINAL_REAL_USE_THIS. An agent puts them all on a trashy talk show, knits the evidence into an ugly sweater, and finds out which one is really the final.">
+  <meta name="theme-color" content="#2a0f45">
+  <meta property="og:title" content="You Are Not the Final">
+  <meta property="og:description" content="Your Box folder has final, final_v2 and FINAL_REAL_USE_THIS. An agent puts them all on a trashy talk show, knits the evidence into an ugly sweater, and finds out which one is really the final.">
+  <meta property="og:image" content="https://sid-v5.github.io/you-are-not-the-final/share.png">
+  <meta property="og:image:alt" content="An ugly Christmas sweater with YOU ARE NOT THE FINAL knitted across the chest. In its belly is a television with antlers. On it is a talk show: the host is a stapler, and his guest is a Word document that has just been stamped NOT THE FINAL.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="page.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <section class="show" aria-label="The show">
+      <div class="stage"></div>
+
+      <div class="front">
+        <svg class="knit" aria-hidden="true"></svg>
+        <h1>You Are Not the Final</h1>
+        <button class="nose" id="start" disabled><span>Watch the show</span></button>
+        <div class="patch">
+          <form class="hero-invite" id="hero-toast">
+            <p class="hero-ask"><b>Write one line for the best man’s speech.</b> Tom will save over it. I’ll find it.</p>
+            <div class="hero-field">
+              <textarea id="hero-line" aria-label="Your line for the best man’s speech" rows="2" maxlength="160" placeholder="I have seen Dan cry at three adverts and one sandwich."></textarea>
+              <div class="meter-bar">
+                <span class="meter" aria-live="polite">0 of 6 words minimum</span>
+                <span class="privacy-note" data-privacy>Nothing you write leaves this browser.</span>
+              </div>
+              <div class="dare-chips" aria-label="Quick dares">
+                <span>Try a dare:</span>
+                <button class="dare-chip" type="button" data-dare="Dan drove his car straight into a duck pond on the way to church.">Duck pond</button>
+                <button class="dare-chip" type="button" data-dare="Dan literally tried to microwave a whole foil tray of lasagne twice.">Microwave lasagne</button>
+                <button class="dare-chip" type="button" data-dare="Does anybody here actually remember why Dan was banned from bowling?">Banned from bowling</button>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="big" id="lose-hero" type="submit" disabled>Lose my line</button>
+              <button class="quiet-btn" id="fill-hero" type="button">Fill in a ready line</button>
+              <button class="link-btn" id="watch-hero" type="button" disabled>or just watch the show</button>
+              <a class="link-btn" href="#yours">or drop your own folder</a>
+            </div>
+            <p class="said" role="status" hidden></p>
+          </form>
+        </div>
+      </div>
+
+      <div class="after" hidden></div>
+
+      <div class="controls" hidden>
+        <button id="sound" aria-pressed="true">Sound is on</button>
+        <button id="skip">Skip to the end</button>
+        <p class="bug"></p>
+      </div>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="evidence">
+      <h2>The evidence</h2>
+      <p class="label">One row for each copy, oldest at the top. One stitch for each paragraph, in the colour of the copy that wrote it first. Follow one down: a hole means that copy hasn’t got it. <b>Pick a stitch to read it.</b> <span class="room" hidden></span></p>
+      <form class="memory" hidden>
+        <label><input type="radio" name="memory" value="today"><span>What’s in the folder today</span></label>
+        <label><input type="radio" name="memory" value="kept" checked><span>With what the Sprite kept</span></label>
+        <p role="status"><b></b> <span></span></p>
+      </form>
+      <div class="exhibit">
+        <svg class="pullover" tabindex="0" role="application" aria-label="The knitted results. Use the arrow keys to move from stitch to stitch."></svg>
+        <div class="care"></div>
+      </div>
+      <div class="label tree"><h3>Who grew out of whom</h3><div class="branches"></div></div>
+      <form class="label wrong" id="wrong" hidden><h3>Did I get it wrong?</h3><label>The final is really <select></select></label> <button>Do the show again</button><p role="status"></p></form>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="toast">
+      <h2>Lose a line of your own</h2>
+      <p class="label">Write one line for the best man’s speech — six words or more. Tom will save his copy on top of it, Monty will inspect what you wrote, and you can stitch it back into Word.</p>
+      <form class="invite">
+        <div class="sheet"><p class="file name"></p><div class="writing"><p class="above"></p>
+          <textarea aria-label="Your line for the speech" rows="2" maxlength="160" placeholder="I have seen Dan cry at three adverts and one sandwich."></textarea>
+          <p class="meter-row"><span class="meter" aria-live="polite">0 of 6 words minimum</span></p>
+          <p class="below"></p></div></div>
+        <div class="invite-actions">
+          <button class="big" type="submit">Lose my line</button>
+          <button class="quiet-btn fill-ready" type="button">Fill in a ready line</button>
+        </div>
+        <p class="said" role="status" hidden></p>
+      </form>
+      <p class="label" id="toast-privacy-label">The speech is made up, but the rest is real. Your line goes into a Word file, Tom’s file goes on top of it, and the code that runs on the Sprite has to find it. Nobody tells it what to look for. Here the page keeps the copy that Tom saved over. In your Box folder, that’s the Sprite’s job. <span data-privacy>Nothing you write leaves your browser.</span></p>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="yours">
+      <h2>Put your own folder on the show</h2>
+      <label class="drop">
+        <input type="file" id="files" multiple accept=".docx">
+        <b>Drop your Word files here</b>
+        <span>or press to choose them. You need two copies of something, at least.</span>
+      </label>
+      <p><button class="quiet-btn" id="sample-folder" type="button">No .docx files handy? Try a messy 4-draft budget folder</button></p>
+      <p class="said" role="status" hidden></p>
+      <p class="label">Your files stay on this computer. The page does all the work in your browser and has nowhere to send them. Turn your wifi off first, if you like. Here it can only see the copies you give it. The agent also remembers the ones that were there before.</p>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="knitwear" id="how">
+      <h2>What it does while you’re not watching</h2>
+      <ol class="steps">
+        <li class="label"><h3>It looks</h3><p>The agent lives on a Fly.io Sprite, which is asleep nearly all day. Every fifteen minutes it wakes up, looks in one Box folder, and goes back to sleep if nobody has saved anything.</p></li>
+        <li class="label"><h3>It remembers</h3><p>It keeps the versions it sees. That’s how it knew about Nadia’s two paragraphs. Tom had saved another copy over them, and there was no trace of them left in the folder. If your Box plan keeps older versions, it reads those too.</p></li>
+        <li class="label"><h3>It does the maths</h3><p>Word hides a number in the file for every sitting somebody types in. So it can tell a paragraph that was cut from one that never arrived. The final is at the end of the newest line of work, unless an older one has three times as much in it. Names don’t count, however loud.</p></li>
+        <li class="label"><h3>It casts the show</h3><p>Guests can only answer in their own sentences — Gemini picks which one by its number and never writes a guest’s dialogue, so the worst a file can do is talk it into a different line. On the live public demo, Gemini only writes Monty’s custom one-line roast of the sentence you type.</p></li>
+        <li class="label"><h3>It asks you</h3><p>It goes by Word’s own numbers to tell a cut paragraph from a lost one — though a cut paragraph can still turn up as a candidate when files are missing or pasted across. Nothing goes back in without your yes. Whatever you stitch goes into one new file in the folder, as a tracked change. Your own files are never changed, renamed or deleted.</p></li>
+        <li class="label diary" hidden><h3>It keeps a diary</h3><ul></ul></li>
+      </ol>
+      <div class="label"><h3>What it gets wrong</h3>
+        <p>We tried it on 1,000 made-up folders with some of the copies missing. It picked the right final 877 times. Just taking the newest file gets 483. When it isn’t sure it says “probably”, and you can overrule it. It was sure 355 times, and wrong seven.</p>
+        <p>It only reads Word files. And it can’t give back something that neither it nor Box has kept.</p>
+        <p>People have drawn family trees of documents for years, so that part isn’t new. We gave it a stapler, three armchairs and an ugly sweater.</p></div>
+    </section>
+  </main>
+  <footer>
+    <div class="hem" aria-hidden="true"></div>
+    <div class="sewn">
+      <p><b>100% other people’s drafts</b></p>
+      <p>Do not save over. Do not rename. Keep away from <i>final_v2</i>.</p>
+      <p>Made for Fly.io’s Hack-mas, December 2026. The speech, the wedding and everybody in it are made up. <a href="https://github.com/Sid-V5/you-are-not-the-final">See how it’s knitted</a></p>
+    </div>
+  </footer>
+</body>
+</html>
